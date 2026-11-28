@@ -1,0 +1,68 @@
+{
+  "name": "starlink-monitor",
+  "version": "1.0.0",
+  "description": "Desktop monitor for Starlink with live gRPC telemetry, system tray, floating widget, speed test, and Windows 10/11 taskbar readout.",
+  "author": "Hasith",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hasi98/Starlink_Monitor.git"
+  },
+  "keywords": [
+    "starlink",
+    "electron",
+    "react",
+    "grpc",
+    "telemetry",
+    "network-monitor",
+    "windows"
+  ],
+  "main": "dist-electron/electron/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && tsc -p tsconfig.electron.json && node -e \\\"const fs=require('fs');fs.mkdirSync('dist-electron/electron/starlink',{recursive:true});fs.copyFileSync('electron/starlink/starlink_fds.pb','dist-electron/electron/starlink/starlink_fds.pb');\\\" && electron .\"",
+    "build:electron": "tsc -p tsconfig.electron.json && node -e \"const fs=require('fs');fs.mkdirSync('dist-electron/electron/starlink',{recursive:true});fs.copyFileSync('electron/starlink/starlink_fds.pb','dist-electron/electron/starlink/starlink_fds.pb');\"",
+    "build:renderer": "vite build",
+    "build": "npm run build:renderer && npm run build:electron",
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder"
+  },
+  "build": {
+    "appId": "com.starlinkmonitor.desktop",
+    "productName": "Starlink Monitor",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.13.4",
+    "lucide-react": "^0.511.0",
+    "protobufjs": "^7.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.5.0",
+    "concurrently": "^9.1.2",
+    "electron": "^36.2.0",
+    "electron-builder": "^26.0.12",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3",
+    "wait-on": "^8.0.3"
+  }
+}
