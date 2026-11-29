@@ -137,6 +137,8 @@ pub struct AlignmentInfo {
     pub desired_elevation_deg: f64,
     pub attitude_uncertainty_deg: f64,
     pub attitude_estimation_state: String,
+    pub actuator_state: String,
+    pub mobility_class: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -154,13 +156,32 @@ pub struct ReadyStates {
     pub rf: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct WifiClientInfo {
     pub name: String,
     pub mac_address: String,
     pub ip_address: String,
     pub iface: String,
     pub signal_strength: Option<f64>,
+    pub client_id: Option<i64>,
+    pub role: String,
+    pub connected_to: String,
+    pub snr: Option<f64>,
+    pub channel_width_mhz: Option<i64>,
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+    pub rx_bps: f64,
+    pub tx_bps: f64,
+    pub associated_time_s: Option<i64>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct MeshNodeInfo {
+    pub device_id: String,
+    pub display_name: String,
+    pub hardware_version: String,
+    pub role: String,
+    pub last_seen: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -170,6 +191,7 @@ pub struct RouterInfo {
     pub public_ipv4: String,
     pub wan_ipv4: String,
     pub clients: Vec<WifiClientInfo>,
+    pub mesh_nodes: Vec<MeshNodeInfo>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -437,6 +459,7 @@ pub struct StarlinkSnapshot {
     pub obstruction_map: Option<ObstructionMapData>,
     pub router: Option<RouterInfo>,
     pub usage: UsageStats,
+    pub seconds_until_swupdate_reboot_possible: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -590,6 +613,7 @@ impl StarlinkSnapshot {
             "softwareUpdateState": "IDLE",
             "connectedRouters": self.connected_routers,
             "snowMeltMode": snow_str,
+            "secondsUntilSwupdateRebootPossible": self.seconds_until_swupdate_reboot_possible,
             "obstruction": {
                 "fractionObstructed": self.fraction_obstructed,
                 "validSeconds": self.obs_valid_seconds,
@@ -606,6 +630,8 @@ impl StarlinkSnapshot {
                 "desiredElevationDeg": self.alignment.desired_elevation_deg,
                 "attitudeUncertaintyDeg": self.alignment.attitude_uncertainty_deg,
                 "attitudeEstimationState": self.alignment.attitude_estimation_state,
+                "actuatorState": self.alignment.actuator_state,
+                "mobilityClass": self.alignment.mobility_class,
             },
             "gps": {
                 "valid": self.gps.valid,
@@ -657,6 +683,23 @@ impl StarlinkSnapshot {
                     "ipAddress": c.ip_address,
                     "iface": c.iface,
                     "signalStrength": c.signal_strength,
+                    "clientId": c.client_id,
+                    "role": c.role,
+                    "connectedTo": c.connected_to,
+                    "snr": c.snr,
+                    "channelWidthMhz": c.channel_width_mhz,
+                    "rxBytes": c.rx_bytes,
+                    "txBytes": c.tx_bytes,
+                    "rxBps": c.rx_bps,
+                    "txBps": c.tx_bps,
+                    "associatedTimeS": c.associated_time_s,
+                })).collect::<Vec<_>>(),
+                "meshNodes": r.mesh_nodes.iter().map(|m| serde_json::json!({
+                    "deviceId": m.device_id,
+                    "displayName": m.display_name,
+                    "hardwareVersion": m.hardware_version,
+                    "role": m.role,
+                    "lastSeen": m.last_seen,
                 })).collect::<Vec<_>>(),
             })),
             "usage": {
@@ -689,6 +732,26 @@ pub enum DishAction {
     Reboot,
     SetSnowMelt(SnowMeltMode),
     ClearObstructionMap,
+    RebootRouter,
+    FactoryResetRouter,
+    SetDishUpdateConfig {
+        reboot_hour: Option<i32>,
+        defer_updates: Option<bool>,
+    },
+    SetDishPowerSave {
+        enabled: bool,
+        start_minutes: i32,
+        duration_minutes: i32,
+    },
+    SetRouterDns {
+        nameservers: Vec<String>,
+    },
+    SetRouterWifi {
+        ssids: Vec<(String, String)>, // (iface_or_band, new_ssid)
+    },
+    SetRouterBypass {
+        enabled: bool,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

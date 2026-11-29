@@ -77,7 +77,7 @@ export const App: React.FC = () => {
       <div className="flex min-h-0 flex-1">
         <Sidebar active={activeTab} onSelect={setActiveTab} snapshot={snapshot} />
 
-        <main className="flex-1 overflow-y-auto p-6">
+        <main key={activeTab} className="animate-page-in flex-1 overflow-y-auto p-6">
           {activeTab === 'overview' && (
             <OverviewPage snapshot={snapshot} onNavigate={(tab) => setActiveTab(tab)} />
           )}
@@ -92,12 +92,19 @@ export const App: React.FC = () => {
           {activeTab === 'obstructions' && (
             <ObstructionsPage snapshot={snapshot} onAction={(a) => void handleDishAction(a)} />
           )}
-          {activeTab === 'alignment' && <AlignmentPage snapshot={snapshot} />}
+          {activeTab === 'alignment' && (
+            <AlignmentPage snapshot={snapshot} onOpenSkyView={() => setActiveTab('obstructions')} />
+          )}
           {activeTab === 'dish' && (
             <NetworkDishPage snapshot={snapshot} onAction={handleDishAction} />
           )}
           {activeTab === 'settings' && (
-            <SettingsPage settings={settings} onUpdate={handleUpdateSettings} />
+            <SettingsPage
+              settings={settings}
+              snapshot={snapshot}
+              onUpdate={handleUpdateSettings}
+              onAction={handleDishAction}
+            />
           )}
         </main>
       </div>

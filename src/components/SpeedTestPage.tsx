@@ -1,6 +1,21 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Download, Gauge, Globe, Laptop, Play, Router, Square } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Download,
+  Gamepad2,
+  Gauge,
+  Globe,
+  Laptop,
+  MonitorPlay,
+  Play,
+  Router,
+  Square,
+  Video,
+  Zap,
+} from 'lucide-react';
 import { SpeedTestProgress, SpeedTestResult, SpeedTestTarget } from '../types/starlink';
+import { StarlinkBeamView } from './StarlinkBeamView';
 
 const HISTORY_KEY = 'starlink_speedtest_history_v1';
 
@@ -27,6 +42,46 @@ function providerLabel(id: SpeedTestTarget | string): string {
   }
 }
 
+const GAUGE_TICKS = [0, 5, 10, 25, 50, 100, 200, 350, 500, 1000];
+
+function mbpsToFraction(mbps: number): number {
+  const v = Math.max(0, mbps);
+  for (let i = 0; i < GAUGE_TICKS.length - 1; i++) {
+    const a = GAUGE_TICKS[i];
+    const b = GAUGE_TICKS[i + 1];
+    if (v <= b) {
+      const t = (v - a) / (b - a);
+      return (i + t) / (GAUGE_TICKS.length - 1);
+    }
+  }
+  return 1;
+}
+
+function polarToXY(cx: number, cy: number, r: number, angleDeg: number): { x: number; y: number } {
+  const rad = (angleDeg * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+
+function describeArc(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
+  const s = polarToXY(cx, cy, r, startDeg);
+  const e = polarToXY(cx, cy, r, endDeg);
+  const largeArc = endDeg - startDeg > 180 ? 1 : 0;
+  return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+}
+
+function computeActivityScores(dl: number, ul: number, ping: number) {
+  const browsing = dl >= 25 ? 5 : dl >= 10 ? 4 : dl >= 3 ? 3 : 2;
+  const gaming = ping <= 45 && dl >= 15 ? 5 : ping <= 75 ? 4 : ping <= 120 ? 3 : 2;
+  const streaming = dl >= 50 ? 5 : dl >= 25 ? 4 : dl >= 10 ? 3 : 2;
+  const calls = ul >= 10 && dl >= 15 && ping <= 80 ? 5 : ul >= 5 && ping <= 120 ? 4 : 3;
+  return [
+    { label: 'Browsing', dots: browsing, Icon: Globe },
+    { label: 'Gaming', dots: gaming, Icon: Gamepad2 },
+    { label: 'Streaming', dots: streaming, Icon: MonitorPlay },
+    { label: 'Video Calls', dots: calls, Icon: Video },
+  ];
+}
+
 function loadHistory(): SpeedTestResult[] {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
@@ -51,6 +106,39 @@ export const SpeedTestPage: React.FC = () => {
   const [history, setHistory] = useState<SpeedTestResult[]>(loadHistory);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [exportNote, setExportNote] = useState<string | null>(null);
+  const [visualStyle, setVisualStyle] = useState<'auto' | 'gauge' | 'beam'>('auto');
+
+  const showBeam = visualStyle === 'beam' || (visualStyle === 'auto' && target === 'router');
+
+  // 60 FPS smooth spring/lerp for gauge needle, arc, and counter
+  const targetMbpsRef = useRef(0);
+  const [smoothMbps, setSmoothMbps] = useState(0);
+
+  useEffect(() => {
+    targetMbpsRef.current =
+      progress.running && progress.currentMbps > 0
+        ? progress.currentMbps
+        : progress.downloadMbps ?? 0;
+  }, [progress.running, progress.currentMbps, progress.downloadMbps]);
+
+  useEffect(() => {
+    let rafId = 0;
+    let current = 0;
+    const step = () => {
+      const goal = targetMbpsRef.current;
+      const diff = goal - current;
+      if (Math.abs(diff) > 0.05) {
+        current += diff * 0.18;
+        setSmoothMbps(current);
+      } else if (current !== goal) {
+        current = goal;
+        setSmoothMbps(goal);
+      }
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
 
   useEffect(() => {
     const unsub = window.starlinkAPI.onSpeedTestProgress((p) => {
@@ -97,13 +185,15 @@ export const SpeedTestPage: React.FC = () => {
       ? 'Measuring Latency...'
       : progress.phase === 'download'
         ? target === 'router'
-          ? 'Running Router Speed Test...'
-          : 'Testing Download Speed...'
+          ? 'Router Speed Test...'
+          : 'Testing Download...'
         : progress.phase === 'upload'
-          ? 'Testing Upload Speed...'
+          ? 'Testing Upload...'
           : progress.phase === 'complete'
-            ? 'Speed Test Complete'
-            : 'Ready to Test';
+            ? 'Complete'
+            : 'Ready';
+
+  const isComplete = !progress.running && progress.phase === 'complete' && progress.downloadMbps !== null;
 
   return (
     <div className="space-y-5">
@@ -140,66 +230,269 @@ export const SpeedTestPage: React.FC = () => {
         </div>
       )}
 
-      {/* Main Speed Test Card */}
+      {/* Main Speed Test Card: Starlink Beam (Router), Ookla Summary on Complete, or 60 FPS Analog Gauge */}
       <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div
-              className={`text-xs font-semibold tracking-wider uppercase ${
-                progress.phase === 'upload'
-                  ? 'text-violet-400'
-                  : progress.phase === 'latency'
-                    ? 'text-emerald-400'
-                    : 'text-sky-400'
-              }`}
-            >
-              {phaseLabel}
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span
-                className={`text-4xl font-bold tracking-tight ${
-                  progress.phase === 'upload'
-                    ? 'text-violet-300'
-                    : progress.phase === 'latency'
-                      ? 'text-emerald-300'
-                      : progress.phase === 'download' || progress.downloadMbps !== null
-                        ? 'text-sky-300'
-                        : 'text-white'
+        <div className="mb-3 flex justify-end">
+          <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-[11px]">
+            {(['auto', 'gauge', 'beam'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setVisualStyle(m)}
+                className={`rounded-md px-2.5 py-1 font-medium capitalize transition ${
+                  visualStyle === m ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {progress.running && progress.currentMbps > 0
-                  ? progress.currentMbps.toFixed(1)
-                  : progress.downloadMbps !== null
-                    ? progress.downloadMbps.toFixed(1)
-                    : '--'}
-              </span>
-              <span className="text-sm text-slate-400">Mbps</span>
+                {m === 'auto' ? 'Auto' : m === 'beam' ? 'Starlink' : 'Ookla Gauge'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {showBeam ? (
+          <div className="flex flex-col items-center gap-4">
+            <StarlinkBeamView
+              mbps={smoothMbps}
+              mode={
+                progress.phase === 'download'
+                  ? 'download'
+                  : progress.phase === 'upload'
+                    ? 'upload'
+                    : progress.phase === 'latency'
+                      ? 'latency'
+                      : progress.phase === 'complete'
+                        ? 'complete'
+                        : 'idle'
+              }
+              active={progress.running}
+              caption={phaseLabel}
+            />
+            {!progress.running ? (
+              <button
+                onClick={() => void handleStart()}
+                className="w-full max-w-[300px] rounded-xl bg-white py-2.5 text-sm font-bold text-slate-950 transition hover:bg-slate-200"
+              >
+                Go
+              </button>
+            ) : (
+              <button
+                onClick={handleCancel}
+                className="w-full max-w-[300px] rounded-xl border border-rose-500/40 bg-rose-500/15 py-2.5 text-sm font-bold text-rose-300 transition hover:bg-rose-500/25"
+              >
+                Stop
+              </button>
+            )}
+          </div>
+        ) : isComplete ? (
+          <div className="animate-page-in flex flex-col items-center justify-between gap-8 py-3 lg:flex-row lg:px-8">
+            {/* Left: Circular GO / Test Again Button */}
+            <div className="flex flex-col items-center gap-2">
+              <button
+                onClick={() => void handleStart()}
+                className="group relative flex h-32 w-32 items-center justify-center rounded-full border-2 border-sky-400/70 bg-slate-950/80 shadow-[0_0_30px_rgba(56,189,248,0.18)] transition hover:scale-105 hover:border-sky-300 hover:shadow-[0_0_40px_rgba(56,189,248,0.35)]"
+              >
+                <span className="absolute inset-1.5 rounded-full border border-sky-500/25" />
+                <span className="text-2xl font-bold tracking-wider text-white">GO</span>
+              </button>
+              <span className="text-[11px] text-slate-400">Run Again • {providerLabel(target)}</span>
+            </div>
+
+            {/* Right: Ookla-style Download / Upload / Ping / Activity Ratings */}
+            <div className="flex-1 space-y-5">
+              <div className="grid grid-cols-2 gap-6 sm:max-w-md">
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400">
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                      <ArrowDown className="h-2.5 w-2.5" />
+                    </span>
+                    DOWNLOAD <span className="font-normal text-slate-500">Mbps</span>
+                  </div>
+                  <div className="mt-1 font-mono text-4xl font-light tracking-tight text-white">
+                    {progress.downloadMbps?.toFixed(2)}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400">
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-violet-500/20 text-violet-400">
+                      <ArrowUp className="h-2.5 w-2.5" />
+                    </span>
+                    UPLOAD <span className="font-normal text-slate-500">Mbps</span>
+                  </div>
+                  <div className="mt-1 font-mono text-4xl font-light tracking-tight text-white">
+                    {(progress.uploadMbps ?? 0).toFixed(2)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Ping & Bufferbloat row */}
+              <div className="flex flex-wrap items-center gap-5 text-sm">
+                <span className="text-xs font-medium text-slate-400">Ping ms</span>
+                <span className="flex items-center gap-1.5 font-mono text-slate-200" title="Idle Latency">
+                  <Zap className="h-3.5 w-3.5 text-amber-400" />
+                  {progress.latencyMs !== null ? Math.round(progress.latencyMs) : '--'}
+                </span>
+                <span className="flex items-center gap-1.5 font-mono text-slate-200" title="Loaded Latency">
+                  <ArrowDown className="h-3.5 w-3.5 text-emerald-400" />
+                  {progress.loadedLatencyMs ? Math.round(progress.loadedLatencyMs) : '--'}
+                </span>
+                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-300">
+                  Bufferbloat: {progress.bufferbloatGrade ?? '--'}
+                </span>
+              </div>
+
+              {/* 4 Activity Rating Icons */}
+              <div className="grid grid-cols-4 gap-4 pt-1 sm:max-w-md">
+                {computeActivityScores(
+                  progress.downloadMbps ?? 0,
+                  progress.uploadMbps ?? 0,
+                  progress.latencyMs ?? 50
+                ).map(({ label, dots, Icon }) => (
+                  <div key={label} className="flex flex-col items-center gap-1.5">
+                    <Icon className="h-6 w-6 text-slate-300" strokeWidth={1.5} />
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <span
+                          key={n}
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            n <= dots ? 'bg-slate-200' : 'bg-slate-700'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[10px] text-slate-500">{label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
+        ) : (
+          (() => {
+            const frac = mbpsToFraction(smoothMbps);
+            const startAngle = 140;
+            const sweepAngle = 260;
+            const needleAngle = startAngle + frac * sweepAngle;
+            const isUpload = progress.phase === 'upload';
+            const accent = isUpload ? '#a855f7' : progress.phase === 'latency' ? '#10b981' : '#38bdf8';
 
-          {!progress.running ? (
-            <button
-              onClick={() => void handleStart()}
-              className="flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:bg-sky-400"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              <span>Start Speed Test</span>
-            </button>
-          ) : (
-            <button
-              onClick={handleCancel}
-              className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-5 py-3 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/25"
-            >
-              <Square className="h-4 w-4 fill-current" />
-              <span>Stop</span>
-            </button>
-          )}
-        </div>
+            return (
+              <div className="flex flex-col items-center">
+                <div className="relative flex w-full max-w-[340px] flex-col items-center">
+                  <svg viewBox="0 0 300 245" className="w-full overflow-visible">
+                    <defs>
+                      <filter id="gaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="3.5" result="blur" />
+                        <feMerge>
+                          <feMergeNode in="blur" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+
+                    <path
+                      d={describeArc(150, 145, 108, startAngle, startAngle + sweepAngle)}
+                      fill="none"
+                      stroke="#1e293b"
+                      strokeWidth="14"
+                      strokeLinecap="round"
+                    />
+
+                    {frac > 0.004 && (
+                      <path
+                        d={describeArc(150, 145, 108, startAngle, needleAngle)}
+                        fill="none"
+                        stroke={accent}
+                        strokeWidth="14"
+                        strokeLinecap="round"
+                        filter="url(#gaugeGlow)"
+                      />
+                    )}
+
+                    {GAUGE_TICKS.map((tick, idx) => {
+                      const ang = startAngle + (idx / (GAUGE_TICKS.length - 1)) * sweepAngle;
+                      const pOuter = polarToXY(150, 145, 92, ang);
+                      const pInner = polarToXY(150, 145, 84, ang);
+                      const pText = polarToXY(150, 145, 71, ang);
+                      const active = smoothMbps >= tick && smoothMbps > 0.5;
+                      return (
+                        <g key={tick}>
+                          <line
+                            x1={pOuter.x}
+                            y1={pOuter.y}
+                            x2={pInner.x}
+                            y2={pInner.y}
+                            stroke={active ? accent : '#475569'}
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                          <text
+                            x={pText.x}
+                            y={pText.y + 3}
+                            textAnchor="middle"
+                            fontSize="9.5"
+                            fontFamily="monospace"
+                            fill={active ? '#e2e8f0' : '#64748b'}
+                          >
+                            {tick}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <g
+                      style={{
+                        transform: `rotate(${needleAngle + 90}deg)`,
+                        transformOrigin: '150px 145px',
+                      }}
+                    >
+                      <polygon points="147,145 153,145 150.8,52 149.2,52" fill={accent} />
+                      <circle cx="150" cy="145" r="9" fill="#0f172a" stroke={accent} strokeWidth="2.5" />
+                    </g>
+
+                    <text
+                      x="150"
+                      y="196"
+                      textAnchor="middle"
+                      fontSize="30"
+                      fontWeight="700"
+                      fontFamily="ui-monospace, SFMono-Regular, monospace"
+                      fill="#f8fafc"
+                    >
+                      {smoothMbps.toFixed(1)}
+                    </text>
+                    <text x="150" y="214" textAnchor="middle" fontSize="11" fill="#94a3b8">
+                      Mbps • {phaseLabel}
+                    </text>
+                  </svg>
+
+                  <div className="mt-2">
+                    {!progress.running ? (
+                      <button
+                        onClick={() => void handleStart()}
+                        className="flex items-center gap-2 rounded-full bg-sky-500 px-8 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-sky-500/25 transition hover:scale-105 hover:bg-sky-400"
+                      >
+                        <Play className="h-4 w-4 fill-current" />
+                        <span>GO</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={handleCancel}
+                        className="flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/15 px-7 py-2.5 text-sm font-bold text-rose-300 transition hover:bg-rose-500/25"
+                      >
+                        <Square className="h-4 w-4 fill-current" />
+                        <span>STOP</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()
+        )}
 
         {/* Progress bar */}
         <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
           <div
-            className={`h-full rounded-full transition-all duration-200 ${
+            className={`h-full rounded-full transition-all duration-150 ${
               progress.phase === 'upload'
                 ? 'bg-gradient-to-r from-violet-500 to-fuchsia-400'
                 : 'bg-gradient-to-r from-sky-400 to-emerald-400'

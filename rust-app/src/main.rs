@@ -554,6 +554,8 @@ fn main() -> wry::Result<()> {
                                     msg.args.get("stow").and_then(|x| x.as_bool()).unwrap_or(true),
                                 )),
                                 Some("reboot") => Some(DishAction::Reboot),
+                                Some("rebootRouter") => Some(DishAction::RebootRouter),
+                                Some("factoryResetRouter") => Some(DishAction::FactoryResetRouter),
                                 Some("clearObstructionMap") => Some(DishAction::ClearObstructionMap),
                                 Some("setSnowMelt") => {
                                     let m = match msg.args.get("mode").and_then(|x| x.as_str()) {
@@ -562,6 +564,56 @@ fn main() -> wry::Result<()> {
                                         _ => SnowMeltMode::Auto,
                                     };
                                     Some(DishAction::SetSnowMelt(m))
+                                }
+                                Some("setDishUpdateConfig") => {
+                                    let reboot_hour = msg.args.get("rebootHour").and_then(|x| x.as_i64()).map(|v| v as i32);
+                                    let defer_updates = msg.args.get("deferUpdates").and_then(|x| x.as_bool());
+                                    Some(DishAction::SetDishUpdateConfig {
+                                        reboot_hour,
+                                        defer_updates,
+                                    })
+                                }
+                                Some("setDishPowerSave") => {
+                                    let enabled = msg.args.get("enabled").and_then(|x| x.as_bool()).unwrap_or(false);
+                                    let start_minutes = msg.args.get("startMinutes").and_then(|x| x.as_i64()).unwrap_or(0) as i32;
+                                    let duration_minutes = msg.args.get("durationMinutes").and_then(|x| x.as_i64()).unwrap_or(360) as i32;
+                                    Some(DishAction::SetDishPowerSave {
+                                        enabled,
+                                        start_minutes,
+                                        duration_minutes,
+                                    })
+                                }
+                                Some("setRouterDns") => {
+                                    let nameservers = msg.args
+                                        .get("nameservers")
+                                        .and_then(|x| x.as_array())
+                                        .map(|arr| {
+                                            arr.iter()
+                                                .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                                                .collect()
+                                        })
+                                        .unwrap_or_default();
+                                    Some(DishAction::SetRouterDns { nameservers })
+                                }
+                                Some("setRouterWifi") => {
+                                    let ssids = msg.args
+                                        .get("ssids")
+                                        .and_then(|x| x.as_array())
+                                        .map(|arr| {
+                                            arr.iter()
+                                                .filter_map(|v| {
+                                                    let key = v.get("key")?.as_str()?.to_string();
+                                                    let ssid = v.get("ssid")?.as_str()?.to_string();
+                                                    Some((key, ssid))
+                                                })
+                                                .collect()
+                                        })
+                                        .unwrap_or_default();
+                                    Some(DishAction::SetRouterWifi { ssids })
+                                }
+                                Some("setRouterBypass") => {
+                                    let enabled = msg.args.get("enabled").and_then(|x| x.as_bool()).unwrap_or(false);
+                                    Some(DishAction::SetRouterBypass { enabled })
                                 }
                                 _ => None,
                             };
@@ -587,6 +639,57 @@ fn main() -> wry::Result<()> {
                                 reply(true, serde_json::json!({ "ok": false, "error": "Unknown action" }));
                             }
                         }
+                        "getDeviceConfigs" => {
+                            let dish_addr = settings.lock().unwrap().dish_address.clone();
+                            let is_demo = rx.borrow().is_demo;
+                            let wv_proxy = proxy.clone();
+                            rt_handle.spawn(async move {
+                                let res = service::fetch_device_configs(&dish_addr, is_demo).await;
+                                let script = match res {
+                                    Ok(val) => format!("window.__wryResolve && window.__wryResolve({id}, true, {val});"),
+                                    Err(e) => {
+                                        let es = serde_json::to_string(&e).unwrap_or_default();
+                                        format!("window.__wryResolve && window.__wryResolve({id}, false, {es});")
+                                    }
+                                };
+                                let _ = wv_proxy.send_event(UserEvent::Ipc(
+                                    serde_json::json!({ "id": id, "cmd": "__eval", "args": script }).to_string(),
+                                ));
+                            });
+                        }
+                        "getSatellites" => {
+                            let wv_proxy = proxy.clone();
+                            rt_handle.spawn(async move {
+                                let res = service::fetch_satellites().await;
+                                let script = match res {
+                                    Ok(val) => format!("window.__wryResolve && window.__wryResolve({id}, true, {val});"),
+                                    Err(e) => {
+                                        let es = serde_json::to_string(&e).unwrap_or_default();
+                                        format!("window.__wryResolve && window.__wryResolve({id}, false, {es});")
+                                    }
+                                };
+                                let _ = wv_proxy.send_event(UserEvent::Ipc(
+                                    serde_json::json!({ "id": id, "cmd": "__eval", "args": script }).to_string(),
+                                ));
+                            });
+                        }
+                        "getLocationApprox" => {
+                            let dish_addr = settings.lock().unwrap().dish_address.clone();
+                            let wv_proxy = proxy.clone();
+                            rt_handle.spawn(async move {
+                                let res = service::fetch_location(&dish_addr).await;
+                                let script = match res {
+                                    Ok(val) => format!("window.__wryResolve && window.__wryResolve({id}, true, {val});"),
+                                    Err(e) => {
+                                        let es = serde_json::to_string(&e).unwrap_or_default();
+                                        format!("window.__wryResolve && window.__wryResolve({id}, false, {es});")
+                                    }
+                                };
+                                let _ = wv_proxy.send_event(UserEvent::Ipc(
+                                    serde_json::json!({ "id": id, "cmd": "__eval", "args": script }).to_string(),
+                                ));
+                            });
+                        }
                         "__eval" => {
                             if let Some(s) = msg.args.as_str() {
                                 let _ = webview.evaluate_script(s);
@@ -602,7 +705,7 @@ fn main() -> wry::Result<()> {
                             let wv_proxy = proxy.clone();
                             rt_handle.spawn(async move {
                                 loop {
-                                    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                                    tokio::time::sleep(std::time::Duration::from_millis(80)).await;
                                     let p = st.progress.lock().await;
                                     if !p.running {
                                         let script = if p.phase == SpeedTestPhase::Error {

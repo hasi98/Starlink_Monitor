@@ -8,10 +8,11 @@ use std::sync::{Arc, Mutex};
 use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, CreateFontW, CreateSolidBrush, DeleteDC, DeleteObject,
-    DrawTextW, FillRect, GetDeviceCaps, SelectObject, SetBkMode, SetTextColor, AC_SRC_ALPHA,
-    AC_SRC_OVER, ANTIALIASED_QUALITY, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION,
-    CLEARTYPE_QUALITY, DIB_RGB_COLORS, DT_LEFT, DT_NOCLIP, DT_RIGHT, DT_SINGLELINE, FW_BOLD,
-    FW_NORMAL, FW_SEMIBOLD, HBITMAP, HFONT, LOGPIXELSY, TRANSPARENT,
+    DrawTextW, FillRect, GetDeviceCaps, GetMonitorInfoW, MonitorFromWindow, SelectObject,
+    SetBkMode, SetTextColor, AC_SRC_ALPHA, AC_SRC_OVER, ANTIALIASED_QUALITY, BITMAPINFO,
+    BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, CLEARTYPE_QUALITY, DIB_RGB_COLORS, DT_LEFT,
+    DT_NOCLIP, DT_RIGHT, DT_SINGLELINE, FW_BOLD, FW_NORMAL, FW_SEMIBOLD, HBITMAP, HFONT,
+    LOGPIXELSY, MONITORINFO, MONITOR_DEFAULTTONEAREST, TRANSPARENT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{
@@ -21,12 +22,12 @@ use windows_sys::Win32::System::Registry::{
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowExW, FindWindowW,
-    GetSystemMetrics, GetWindowRect, LoadCursorW, PeekMessageW, RegisterClassW, SendMessageW,
-    SetWindowPos, ShowWindow, TranslateMessage, UpdateLayeredWindow, CS_DBLCLKS, HTCAPTION,
-    HWND_TOPMOST, IDC_ARROW, MSG, PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN, SWP_NOACTIVATE, SW_HIDE,
-    SW_SHOWNOACTIVATE, ULW_ALPHA, WM_EXITSIZEMOVE, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_NCLBUTTONDOWN, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect, IsWindowVisible,
+    LoadCursorW, PeekMessageW, RegisterClassW, SendMessageW, SetWindowPos, ShowWindow,
+    TranslateMessage, UpdateLayeredWindow, CS_DBLCLKS, HTCAPTION, HWND_TOPMOST, IDC_ARROW, MSG,
+    PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN, SWP_NOACTIVATE, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA,
+    WM_EXITSIZEMOVE, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_NCLBUTTONDOWN, WNDCLASSW,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 fn wide(s: &str) -> Vec<u16> {
@@ -402,16 +403,17 @@ impl NativeOverlays {
     }
 
     pub fn taskbar_rect(&self) -> (i32, i32, i32, i32) {
-        let tb_w = (132.0 * self.dpi_scale).round() as i32;
-        let tb_h = (34.0 * self.dpi_scale).round() as i32;
+        let tb_w = (128.0 * self.dpi_scale).round() as i32;
+        let tb_h = (24.0 * self.dpi_scale).round() as i32;
         let (x, y) = unsafe { compute_locked_taskbar_pos(tb_w, tb_h) };
         (x, y, tb_w, tb_h)
     }
 
     pub fn update(&mut self, snap: &StarlinkSnapshot, settings: &AppSettings) {
         unsafe {
-            if settings.taskbar_enabled != self.taskbar_visible {
-                self.taskbar_visible = settings.taskbar_enabled;
+            let show_tb = settings.taskbar_enabled && !is_fullscreen_app_active(self.taskbar_hwnd);
+            if show_tb != self.taskbar_visible {
+                self.taskbar_visible = show_tb;
                 ShowWindow(
                     self.taskbar_hwnd,
                     if self.taskbar_visible {
@@ -434,12 +436,44 @@ impl NativeOverlays {
             }
 
             if self.taskbar_visible {
-                let tb_w = (132.0 * self.dpi_scale).round() as i32;
-                let tb_h = if settings.taskbar_metrics.len() <= 1 {
-                    (18.0 * self.dpi_scale).round() as i32
+                let metrics: Vec<TaskbarMetricId> = if settings.taskbar_metrics.is_empty() {
+                    vec![TaskbarMetricId::Downlink, TaskbarMetricId::Power]
                 } else {
-                    (34.0 * self.dpi_scale).round() as i32
+                    settings.taskbar_metrics.iter().copied().take(2).collect()
                 };
+                let label_text = metrics
+                    .iter()
+                    .map(|m| format_taskbar_pill_metric(*m, snap))
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+
+                let tb_h = (24.0 * self.dpi_scale).round() as i32;
+                let text_left = (20.0 * self.dpi_scale).round() as i32;
+                let right_pad = (10.0 * self.dpi_scale).round() as i32;
+
+                // Measure exact text width so the pill has zero wasted empty space
+                let measure_dc = CreateCompatibleDC(null_mut());
+                let old_mf = SelectObject(measure_dc, self.font_tb as _);
+                let mut calc_r = RECT {
+                    left: 0,
+                    top: 0,
+                    right: 400,
+                    bottom: tb_h,
+                };
+                let tw = wide(&label_text);
+                DrawTextW(
+                    measure_dc,
+                    tw.as_ptr(),
+                    -1,
+                    &mut calc_r,
+                    windows_sys::Win32::Graphics::Gdi::DT_CALCRECT | DT_SINGLELINE | DT_NOCLIP,
+                );
+                SelectObject(measure_dc, old_mf);
+                DeleteDC(measure_dc);
+
+                let text_w = (calc_r.right - calc_r.left).max(20);
+                let tb_w = text_left + text_w + right_pad;
+
                 let (tb_x, tb_y) = compute_locked_taskbar_pos(tb_w, tb_h);
                 SetWindowPos(
                     self.taskbar_hwnd,
@@ -450,7 +484,7 @@ impl NativeOverlays {
                     tb_h,
                     SWP_NOACTIVATE,
                 );
-                self.render_taskbar(snap, settings, tb_w, tb_h);
+                self.render_taskbar(snap, &label_text, tb_w, tb_h, text_left, right_pad);
             }
             if self.widget_visible {
                 self.render_widget(snap);
@@ -458,17 +492,19 @@ impl NativeOverlays {
         }
     }
 
-    unsafe fn render_taskbar(&self, snap: &StarlinkSnapshot, settings: &AppSettings, w: i32, h: i32) {
-        let metrics: Vec<TaskbarMetricId> = if settings.taskbar_metrics.is_empty() {
-            vec![TaskbarMetricId::Downlink, TaskbarMetricId::Power]
-        } else {
-            settings.taskbar_metrics.iter().copied().take(2).collect()
-        };
-
-        let (hdc, hbmp, bits) = create_dib(w, h);
-        let old_font = SelectObject(hdc, self.font_tb as _);
-        SetBkMode(hdc, TRANSPARENT as i32);
-
+    unsafe fn render_taskbar(
+        &self,
+        snap: &StarlinkSnapshot,
+        label_text: &str,
+        w: i32,
+        h: i32,
+        text_left: i32,
+        right_pad: i32,
+    ) {
+        // First render white text onto black background to extract crisp anti-aliased text alpha
+        let (text_hdc, text_hbmp, text_bits) = create_dib(w, h);
+        let old_font = SelectObject(text_hdc, self.font_tb as _);
+        SetBkMode(text_hdc, TRANSPARENT as i32);
         let black_brush = CreateSolidBrush(0x000000);
         let full = RECT {
             left: 0,
@@ -476,61 +512,104 @@ impl NativeOverlays {
             right: w,
             bottom: h,
         };
-        FillRect(hdc, &full, black_brush);
+        FillRect(text_hdc, &full, black_brush);
 
-        let line_step = (14.0 * self.dpi_scale).round() as i32;
-        let line_box_h = (16.0 * self.dpi_scale).round() as i32;
-        let top_pad = (1.0 * self.dpi_scale).round() as i32;
-        let left_pad = (4.0 * self.dpi_scale).round() as i32;
-        let prefix_w = (22.0 * self.dpi_scale).round() as i32;
+        let mut r_text = RECT {
+            left: text_left,
+            top: 0,
+            right: w - right_pad + 2,
+            bottom: h,
+        };
+        SetTextColor(text_hdc, 0x00F8FAFC);
+        let tw = wide(label_text);
+        DrawTextW(
+            text_hdc,
+            tw.as_ptr(),
+            -1,
+            &mut r_text,
+            DT_LEFT | windows_sys::Win32::Graphics::Gdi::DT_VCENTER | DT_SINGLELINE | DT_NOCLIP,
+        );
 
-        for (i, m) in metrics.iter().enumerate() {
-            let (prefix, val) = format_taskbar_metric(*m, snap);
-            let y = top_pad + (i as i32) * line_step;
-            let mut r_left = RECT {
-                left: left_pad,
-                top: y,
-                right: left_pad + prefix_w,
-                bottom: y + line_box_h,
-            };
-            let mut r_right = RECT {
-                left: left_pad + prefix_w - 2,
-                top: y,
-                right: w - left_pad,
-                bottom: y + line_box_h,
-            };
-            SetTextColor(hdc, 0x00CBD5E1);
-            let pw = wide(&prefix);
-            DrawTextW(hdc, pw.as_ptr(), -1, &mut r_left, DT_LEFT | DT_SINGLELINE | DT_NOCLIP);
+        let text_slice = std::slice::from_raw_parts(text_bits as *const u32, (w * h) as usize);
 
-            SetTextColor(hdc, 0x00FFFFFF);
-            let vw = wide(&val);
-            DrawTextW(hdc, vw.as_ptr(), -1, &mut r_right, DT_RIGHT | DT_SINGLELINE | DT_NOCLIP);
-        }
+        // Now compose the compact rounded pill + status dot + anti-aliased text in final DIB
+        let (hdc, hbmp, bits) = create_dib(w, h);
+        let slice = std::slice::from_raw_parts_mut(bits as *mut u32, (w * h) as usize);
 
-        // Convert grayscale anti-aliased luminance to clean premultiplied alpha
-        let px_count = (w * h) as usize;
-        let slice = std::slice::from_raw_parts_mut(bits as *mut u32, px_count);
-        for px in slice.iter_mut() {
-            let r = ((*px >> 16) & 0xFF) as u32;
-            let g = ((*px >> 8) & 0xFF) as u32;
-            let b = (*px & 0xFF) as u32;
-            let lum = r.max(g).max(b).min(255);
-            if lum == 0 {
-                // Alpha = 1 (invisible to the eye, but solid for Win32 hit-testing so the full box is clickable)
-                *px = 0x0100_0000;
-            } else {
-                let a = (lum * 255 / 210).min(255);
-                let pr = (r * a / 255).min(255);
-                let pg = (g * a / 255).min(255);
-                let pb = (b * a / 255).min(255);
-                *px = (a << 24) | (pr << 16) | (pg << 8) | pb;
+        let radius = (h as f32) * 0.5;
+        let dot_cx = (10.5 * self.dpi_scale) as f32;
+        let dot_cy = (h as f32) * 0.5;
+        let dot_r = (3.4 * self.dpi_scale) as f32;
+        let [sr, sg, sb] = snap.state.rgb();
+
+        for y in 0..h {
+            for x in 0..w {
+                let idx = (y * w + x) as usize;
+                let fx = x as f32 + 0.5;
+                let fy = y as f32 + 0.5;
+
+                // Distance to rounded-rect pill
+                let half_w = (w as f32) * 0.5 - 1.0;
+                let half_h = (h as f32) * 0.5 - 1.0;
+                let cx = fx - (w as f32) * 0.5;
+                let cy = fy - (h as f32) * 0.5;
+                let inner_x = (half_w - radius).max(0.0);
+                let inner_y = (half_h - radius).max(0.0);
+                let qx = (cx.abs() - inner_x).max(0.0);
+                let qy = (cy.abs() - inner_y).max(0.0);
+                let dist = (qx * qx + qy * qy).sqrt() - radius;
+
+                if dist > 0.75 {
+                    slice[idx] = 0;
+                    continue;
+                }
+
+                // Pill background (#0F172A, ~92% alpha) with subtle border (#334155)
+                let edge_cov = (0.75 - dist).clamp(0.0, 1.0);
+                let is_border = dist > -1.1;
+                let (mut r, mut g, mut b, mut a) = if is_border {
+                    (51.0_f32, 65.0_f32, 85.0_f32, 235.0 * edge_cov)
+                } else {
+                    (15.0_f32, 23.0_f32, 42.0_f32, 235.0 * edge_cov)
+                };
+
+                // Status dot
+                let d_dot = ((fx - dot_cx).powi(2) + (fy - dot_cy).powi(2)).sqrt() - dot_r;
+                if d_dot < 0.75 {
+                    let dc = (0.75 - d_dot).clamp(0.0, 1.0);
+                    r = r * (1.0 - dc) + (sr as f32) * dc;
+                    g = g * (1.0 - dc) + (sg as f32) * dc;
+                    b = b * (1.0 - dc) + (sb as f32) * dc;
+                    a = a.max(255.0 * dc);
+                }
+
+                // Composite anti-aliased text
+                let tpx = text_slice[idx];
+                let tr = ((tpx >> 16) & 0xFF) as f32;
+                let tg = ((tpx >> 8) & 0xFF) as f32;
+                let tb = (tpx & 0xFF) as f32;
+                let lum = tr.max(tg).max(tb);
+                if lum > 0.0 {
+                    let ta = (lum / 220.0).clamp(0.0, 1.0);
+                    r = r * (1.0 - ta) + 248.0 * ta;
+                    g = g * (1.0 - ta) + 250.0 * ta;
+                    b = b * (1.0 - ta) + 252.0 * ta;
+                    a = a.max(255.0 * ta);
+                }
+
+                let au = (a.round() as u32).min(255);
+                let pr = ((r * a / 255.0).round() as u32).min(255);
+                let pg = ((g * a / 255.0).round() as u32).min(255);
+                let pb = ((b * a / 255.0).round() as u32).min(255);
+                slice[idx] = (au << 24) | (pr << 16) | (pg << 8) | pb;
             }
         }
 
         commit_layered(self.taskbar_hwnd, hdc, w, h);
-        SelectObject(hdc, old_font);
+        SelectObject(text_hdc, old_font);
         DeleteObject(black_brush as _);
+        DeleteObject(text_hbmp as _);
+        DeleteDC(text_hdc);
         DeleteObject(hbmp as _);
         DeleteDC(hdc);
     }
@@ -698,6 +777,105 @@ unsafe fn commit_layered(hwnd: HWND, hdc_src: windows_sys::Win32::Graphics::Gdi:
         &blend,
         ULW_ALPHA,
     );
+}
+
+unsafe fn is_fullscreen_app_active(own_tb_hwnd: HWND) -> bool {
+    let fg = GetForegroundWindow();
+    if fg.is_null() || fg == own_tb_hwnd || IsWindowVisible(fg) == 0 {
+        return false;
+    }
+    let mut cls_buf = [0u16; 64];
+    let len = GetClassNameW(fg, cls_buf.as_mut_ptr(), cls_buf.len() as i32);
+    if len > 0 {
+        let cls = String::from_utf16_lossy(&cls_buf[..len as usize]);
+        if matches!(
+            cls.as_str(),
+            "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+        ) {
+            return false;
+        }
+    }
+    let mut wr = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    if GetWindowRect(fg, &mut wr) == 0 {
+        return false;
+    }
+    let hmon = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+    if hmon.is_null() {
+        return false;
+    }
+    let mut mi = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        rcMonitor: RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        },
+        rcWork: RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        },
+        dwFlags: 0,
+    };
+    if GetMonitorInfoW(hmon, &mut mi) == 0 {
+        return false;
+    }
+    wr.left <= mi.rcMonitor.left
+        && wr.top <= mi.rcMonitor.top
+        && wr.right >= mi.rcMonitor.right
+        && wr.bottom >= mi.rcMonitor.bottom
+}
+
+fn format_taskbar_pill_metric(id: TaskbarMetricId, snap: &StarlinkSnapshot) -> String {
+    match id {
+        TaskbarMetricId::Downlink => {
+            let mbps = snap.downlink_bps / 1_000_000.0;
+            if mbps >= 10.0 {
+                format!("↓ {:.0}M", mbps)
+            } else if mbps >= 1.0 {
+                format!("↓ {:.1}M", mbps)
+            } else {
+                format!("↓ {:.0}K", snap.downlink_bps / 1000.0)
+            }
+        }
+        TaskbarMetricId::Uplink => {
+            let mbps = snap.uplink_bps / 1_000_000.0;
+            if mbps >= 10.0 {
+                format!("↑ {:.0}M", mbps)
+            } else if mbps >= 1.0 {
+                format!("↑ {:.1}M", mbps)
+            } else {
+                format!("↑ {:.0}K", snap.uplink_bps / 1000.0)
+            }
+        }
+        TaskbarMetricId::Ping => {
+            if snap.pop_ping_latency_ms > 0.0 {
+                format!("{:.0}ms", snap.pop_ping_latency_ms)
+            } else {
+                "--ms".to_string()
+            }
+        }
+        TaskbarMetricId::Power => {
+            if snap.power_watts > 0.0 {
+                format!("{:.0}W", snap.power_watts)
+            } else {
+                "--W".to_string()
+            }
+        }
+        TaskbarMetricId::Uptime => format_uptime(snap.uptime_seconds)
+            .split_whitespace()
+            .take(2)
+            .collect::<Vec<_>>()
+            .join(""),
+        TaskbarMetricId::Obstruction => format!("{:.1}%", snap.fraction_obstructed * 100.0),
+    }
 }
 
 fn format_taskbar_metric(id: TaskbarMetricId, snap: &StarlinkSnapshot) -> (String, String) {

@@ -1,6 +1,9 @@
 import {
   AppSettings,
+  ApproxLocation,
+  DeviceConfigsResponse,
   DishAction,
+  SatelliteOrbitItem,
   SpeedTestProgress,
   SpeedTestResult,
   SpeedTestTarget,
@@ -92,6 +95,9 @@ if (!window.starlinkAPI && window.ipc) {
     resetUsage: (scope: 'session' | 'today' | 'month') => invoke<void>('resetUsage', scope),
     pingTargets: (targets: { id: string; host: string; port: number }[]) =>
       invoke<{ id: string; latencyMs: number | null; ok: boolean }[]>('pingTargets', targets),
+    getDeviceConfigs: () => invoke<DeviceConfigsResponse>('getDeviceConfigs'),
+    getSatellites: () => invoke<SatelliteOrbitItem[]>('getSatellites'),
+    getLocationApprox: () => invoke<ApproxLocation>('getLocationApprox'),
   };
 
   window.starlinkAPI = api;

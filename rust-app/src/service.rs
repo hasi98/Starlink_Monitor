@@ -1,15 +1,16 @@
-use crate::demo::DemoProvider;
+﻿use crate::demo::DemoProvider;
 use crate::grpc_client::{
     bool_field, f32_list, f64_field, f64_list, i64_field, msg_field, str_field, str_list,
     StarlinkGrpcClient,
 };
 use crate::types::{
     AlignmentInfo, AppSettings, ConnectionState, DataSourceMode, DishAction, DishAlert, GpsInfo,
-    HistorySeries, ObstructionMapData, OutageEvent, ReadyStates, RouterInfo, SnowMeltMode,
-    SpeedTestPhase, SpeedTestProgress, SpeedTestResult, SpeedTestTarget, StarlinkSnapshot,
-    UsageStats, UsageTracker, WifiClientInfo,
+    HistorySeries, MeshNodeInfo, ObstructionMapData, OutageEvent, ReadyStates, RouterInfo,
+    SnowMeltMode, SpeedTestPhase, SpeedTestProgress, SpeedTestResult, SpeedTestTarget,
+    StarlinkSnapshot, UsageStats, UsageTracker, WifiClientInfo,
 };
 use prost_reflect::{DynamicMessage, ReflectMessage, Value};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -58,6 +59,7 @@ pub fn spawn_telemetry_service(
         let mut last_self_test = "UNKNOWN".to_string();
         let mut last_router: Option<RouterInfo> = None;
         let mut usage = UsageTracker::load();
+        let mut client_prev: HashMap<String, (u64, u64, Instant)> = HashMap::new();
         let mut last_tick_at = Instant::now();
         let mut tick: u64 = 0;
 
@@ -77,6 +79,7 @@ pub fn spawn_telemetry_service(
                             &action,
                             is_demo,
                             &mut dish_client,
+                            &mut router_client,
                             &mut demo,
                             &mut last_obs_map,
                         )
@@ -181,12 +184,28 @@ pub fn spawn_telemetry_service(
                             {
                                 if let Some(ref w) = msg_field(&w_resp, "wifi_get_status") {
                                     if let Some(ref dev) = msg_field(w, "device_info") {
+                                        let now_inst = Instant::now();
+                                        let mut mesh_nodes: Vec<MeshNodeInfo> = Vec::new();
+                                        let main_id = str_field(dev, "id");
+                                        mesh_nodes.push(MeshNodeInfo {
+                                            device_id: if main_id.is_empty() {
+                                                "Main Router".to_string()
+                                            } else {
+                                                main_id
+                                            },
+                                            display_name: "Main Router".to_string(),
+                                            hardware_version: str_field(dev, "hardware_version"),
+                                            role: "CONTROLLER".to_string(),
+                                            last_seen: "Online".to_string(),
+                                        });
+
                                         let clients = match w.get_field_by_name("clients").as_deref()
                                         {
                                             Some(Value::List(list)) => list
                                                 .iter()
                                                 .filter_map(|v| match v {
                                                     Value::Message(cl) => {
+                                                        let mac = str_field(cl, "mac_address");
                                                         let name = {
                                                             let n = str_field(cl, "name");
                                                             if !n.is_empty() {
@@ -196,7 +215,7 @@ pub fn spawn_telemetry_service(
                                                                 if !g.is_empty() {
                                                                     g
                                                                 } else {
-                                                                    str_field(cl, "mac_address")
+                                                                    mac.clone()
                                                                 }
                                                             }
                                                         };
@@ -208,15 +227,97 @@ pub fn spawn_telemetry_service(
                                                         } else {
                                                             None
                                                         };
+                                                        let snr = if cl.get_field_by_name("snr").is_some() {
+                                                            Some(f64_field(cl, "snr"))
+                                                        } else {
+                                                            None
+                                                        };
+                                                        let role = str_field(cl, "role");
+                                                        let client_id = cl
+                                                            .get_field_by_name("client_id")
+                                                            .map(|_| i64_field(cl, "client_id"))
+                                                            .filter(|&x| x > 0);
+                                                        let assoc_s = cl
+                                                            .get_field_by_name("associated_time_s")
+                                                            .map(|_| i64_field(cl, "associated_time_s"))
+                                                            .filter(|&x| x > 0);
+
+                                                        let rx_stats = msg_field(cl, "rx_stats");
+                                                        let tx_stats = msg_field(cl, "tx_stats");
+                                                        let rx_bytes = rx_stats
+                                                            .as_ref()
+                                                            .map(|r| i64_field(r, "bytes").max(0) as u64)
+                                                            .unwrap_or(0);
+                                                        let tx_bytes = tx_stats
+                                                            .as_ref()
+                                                            .map(|t| i64_field(t, "bytes").max(0) as u64)
+                                                            .unwrap_or(0);
+                                                        let bw = rx_stats
+                                                            .as_ref()
+                                                            .map(|r| i64_field(r, "bandwidth_mhz"))
+                                                            .filter(|&b| b > 0)
+                                                            .or_else(|| {
+                                                                tx_stats
+                                                                    .as_ref()
+                                                                    .map(|t| i64_field(t, "bandwidth_mhz"))
+                                                                    .filter(|&b| b > 0)
+                                                            });
+
+                                                        let (rx_bps, tx_bps) = if !mac.is_empty() {
+                                                            if let Some((prx, ptx, pt)) = client_prev.get(&mac) {
+                                                                let dt = now_inst.duration_since(*pt).as_secs_f64();
+                                                                if dt > 0.2 {
+                                                                    let drx = rx_bytes.saturating_sub(*prx) as f64 * 8.0 / dt;
+                                                                    let dtx = tx_bytes.saturating_sub(*ptx) as f64 * 8.0 / dt;
+                                                                    (drx, dtx)
+                                                                } else {
+                                                                    (0.0, 0.0)
+                                                                }
+                                                            } else {
+                                                                (0.0, 0.0)
+                                                            }
+                                                        } else {
+                                                            (0.0, 0.0)
+                                                        };
+                                                        if !mac.is_empty() && (rx_bytes > 0 || tx_bytes > 0) {
+                                                            client_prev.insert(mac.clone(), (rx_bytes, tx_bytes, now_inst));
+                                                        }
+
+                                                        let connected_to = {
+                                                            let up = str_field(cl, "upstream_mac");
+                                                            if up.is_empty() {
+                                                                "Main Router".to_string()
+                                                            } else {
+                                                                up
+                                                            }
+                                                        };
+
+                                                        if role.contains("MESH") || role.contains("REPEATER") {
+                                                            mesh_nodes.push(MeshNodeInfo {
+                                                                device_id: mac.clone(),
+                                                                display_name: name.clone(),
+                                                                hardware_version: str_field(cl, "iface"),
+                                                                role: role.clone(),
+                                                                last_seen: "Online".to_string(),
+                                                            });
+                                                        }
+
                                                         Some(WifiClientInfo {
                                                             name,
-                                                            mac_address: str_field(
-                                                                cl,
-                                                                "mac_address",
-                                                            ),
+                                                            mac_address: mac,
                                                             ip_address: str_field(cl, "ip_address"),
                                                             iface: str_field(cl, "iface"),
                                                             signal_strength: sig,
+                                                            client_id,
+                                                            role,
+                                                            connected_to,
+                                                            snr,
+                                                            channel_width_mhz: bw,
+                                                            rx_bytes,
+                                                            tx_bytes,
+                                                            rx_bps,
+                                                            tx_bps,
+                                                            associated_time_s: assoc_s,
                                                         })
                                                     }
                                                     _ => None,
@@ -230,6 +331,7 @@ pub fn spawn_telemetry_service(
                                             public_ipv4: str_field(w, "public_ipv4"),
                                             wan_ipv4: str_field(w, "ipv4_wan_address"),
                                             clients,
+                                            mesh_nodes,
                                         });
                                     }
                                 }
@@ -291,6 +393,7 @@ async fn handle_dish_action(
     action: &DishAction,
     is_demo: bool,
     client: &mut StarlinkGrpcClient,
+    router_client: &mut StarlinkGrpcClient,
     demo: &mut DemoProvider,
     last_obs_map: &mut Option<ObstructionMapData>,
 ) -> Result<(), String> {
@@ -299,7 +402,7 @@ async fn handle_dish_action(
             DishAction::Stow(s) => demo.set_stowed(*s),
             DishAction::SetSnowMelt(m) => demo.set_snow_melt(*m),
             DishAction::ClearObstructionMap => demo.reset_map(),
-            DishAction::Reboot => {}
+            _ => {}
         }
         return Ok(());
     }
@@ -316,6 +419,12 @@ async fn handle_dish_action(
         }
         DishAction::Reboot => {
             client.call_field("reboot", None, 5000).await?;
+        }
+        DishAction::RebootRouter => {
+            router_client.call_field("reboot", None, 5000).await?;
+        }
+        DishAction::FactoryResetRouter => {
+            router_client.call_field("factory_reset", None, 5000).await?;
         }
         DishAction::ClearObstructionMap => {
             client
@@ -350,6 +459,201 @@ async fn handle_dish_action(
             }
             sub.set_field(&cfg_field, Value::Message(cfg));
             client.call_field("dish_set_config", Some(sub), 5000).await?;
+        }
+        DishAction::SetDishUpdateConfig {
+            reboot_hour,
+            defer_updates,
+        } => {
+            let mut sub = client
+                .req_submessage("dish_set_config")
+                .ok_or("Missing dish_set_config")?;
+            let cfg_field = sub
+                .descriptor()
+                .get_field_by_name("dish_config")
+                .ok_or("Missing dish_config")?;
+            let cfg_desc = cfg_field
+                .kind()
+                .as_message()
+                .ok_or("dish_config not message")?
+                .clone();
+            let mut cfg = DynamicMessage::new(cfg_desc);
+            if let Some(hour) = reboot_hour {
+                if let Some(f) = cfg.descriptor().get_field_by_name("swupdate_reboot_hour") {
+                    cfg.set_field(&f, Value::I32(*hour));
+                }
+                if let Some(f) = cfg
+                    .descriptor()
+                    .get_field_by_name("apply_swupdate_reboot_hour")
+                {
+                    cfg.set_field(&f, Value::Bool(true));
+                }
+            }
+            if let Some(defer) = defer_updates {
+                if let Some(f) = cfg
+                    .descriptor()
+                    .get_field_by_name("swupdate_three_day_deferral_enabled")
+                {
+                    cfg.set_field(&f, Value::Bool(*defer));
+                }
+                if let Some(f) = cfg
+                    .descriptor()
+                    .get_field_by_name("apply_swupdate_three_day_deferral_enabled")
+                {
+                    cfg.set_field(&f, Value::Bool(true));
+                }
+            }
+            sub.set_field(&cfg_field, Value::Message(cfg));
+            client.call_field("dish_set_config", Some(sub), 5000).await?;
+        }
+        DishAction::SetDishPowerSave {
+            enabled,
+            start_minutes,
+            duration_minutes,
+        } => {
+            let mut sub = client
+                .req_submessage("dish_set_config")
+                .ok_or("Missing dish_set_config")?;
+            let cfg_field = sub
+                .descriptor()
+                .get_field_by_name("dish_config")
+                .ok_or("Missing dish_config")?;
+            let cfg_desc = cfg_field
+                .kind()
+                .as_message()
+                .ok_or("dish_config not message")?
+                .clone();
+            let mut cfg = DynamicMessage::new(cfg_desc);
+            if let Some(f) = cfg.descriptor().get_field_by_name("power_save_mode") {
+                cfg.set_field(&f, Value::Bool(*enabled));
+            }
+            if let Some(f) = cfg.descriptor().get_field_by_name("apply_power_save_mode") {
+                cfg.set_field(&f, Value::Bool(true));
+            }
+            if let Some(f) = cfg.descriptor().get_field_by_name("power_save_start_minutes") {
+                cfg.set_field(&f, Value::U32((*start_minutes).max(0) as u32));
+            }
+            if let Some(f) = cfg.descriptor().get_field_by_name("apply_power_save_start_minutes") {
+                cfg.set_field(&f, Value::Bool(true));
+            }
+            if let Some(f) = cfg.descriptor().get_field_by_name("power_save_duration_minutes") {
+                cfg.set_field(&f, Value::U32((*duration_minutes).max(0) as u32));
+            }
+            if let Some(f) = cfg.descriptor().get_field_by_name("apply_power_save_duration_minutes") {
+                cfg.set_field(&f, Value::Bool(true));
+            }
+            sub.set_field(&cfg_field, Value::Message(cfg));
+            client.call_field("dish_set_config", Some(sub), 5000).await?;
+        }
+        DishAction::SetRouterDns { nameservers } => {
+            let cur_resp = router_client
+                .call_field("wifi_get_config", None, 4000)
+                .await?;
+            let cur_cfg = msg_field(&cur_resp, "wifi_get_config")
+                .and_then(|w| msg_field(&w, "wifi_config"))
+                .ok_or("Router did not return wifi_config")?;
+
+            let mut sub = router_client
+                .req_submessage("wifi_set_config")
+                .ok_or("Missing wifi_set_config")?;
+            let cfg_field = sub
+                .descriptor()
+                .get_field_by_name("wifi_config")
+                .ok_or("Missing wifi_config")?;
+            let mut new_cfg = cur_cfg;
+            if let Some(f) = new_cfg.descriptor().get_field_by_name("nameservers") {
+                let vals = nameservers
+                    .iter()
+                    .filter(|s| !s.trim().is_empty())
+                    .map(|s| Value::String(s.trim().to_string()))
+                    .collect();
+                new_cfg.set_field(&f, Value::List(vals));
+            }
+            if let Some(f) = new_cfg.descriptor().get_field_by_name("apply_nameservers") {
+                new_cfg.set_field(&f, Value::Bool(true));
+            }
+            sub.set_field(&cfg_field, Value::Message(new_cfg));
+            router_client
+                .call_field("wifi_set_config", Some(sub), 5000)
+                .await?;
+        }
+        DishAction::SetRouterWifi { ssids } => {
+            let cur_resp = router_client
+                .call_field("wifi_get_config", None, 4000)
+                .await?;
+            let cur_cfg = msg_field(&cur_resp, "wifi_get_config")
+                .and_then(|w| msg_field(&w, "wifi_config"))
+                .ok_or("Router did not return wifi_config")?;
+
+            let mut sub = router_client
+                .req_submessage("wifi_set_config")
+                .ok_or("Missing wifi_set_config")?;
+            let cfg_field = sub
+                .descriptor()
+                .get_field_by_name("wifi_config")
+                .ok_or("Missing wifi_config")?;
+            let mut new_cfg = cur_cfg;
+
+            if let Some(nets_field) = new_cfg.descriptor().get_field_by_name("networks") {
+                if let Some(Value::List(mut nets)) = new_cfg.get_field(&nets_field).into_owned().into() {
+                    for net_val in nets.iter_mut() {
+                        if let Value::Message(net_msg) = net_val {
+                            if let Some(bss_field) = net_msg.descriptor().get_field_by_name("basic_service_sets") {
+                                if let Value::List(mut bss_list) = net_msg.get_field(&bss_field).into_owned() {
+                                    for bss_val in bss_list.iter_mut() {
+                                        if let Value::Message(bss_msg) = bss_val {
+                                            let band = str_field(bss_msg, "band");
+                                            let bssid = str_field(bss_msg, "bssid");
+                                            for (key, new_ssid) in ssids {
+                                                if (key == &band || key == &bssid) && !new_ssid.trim().is_empty() {
+                                                    if let Some(sf) = bss_msg.descriptor().get_field_by_name("ssid") {
+                                                        bss_msg.set_field(&sf, Value::String(new_ssid.trim().to_string()));
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    net_msg.set_field(&bss_field, Value::List(bss_list));
+                                }
+                            }
+                        }
+                    }
+                    new_cfg.set_field(&nets_field, Value::List(nets));
+                }
+            }
+            if let Some(f) = new_cfg.descriptor().get_field_by_name("apply_networks") {
+                new_cfg.set_field(&f, Value::Bool(true));
+            }
+            sub.set_field(&cfg_field, Value::Message(new_cfg));
+            router_client
+                .call_field("wifi_set_config", Some(sub), 5000)
+                .await?;
+        }
+        DishAction::SetRouterBypass { enabled } => {
+            let cur_resp = router_client
+                .call_field("wifi_get_config", None, 4000)
+                .await?;
+            let cur_cfg = msg_field(&cur_resp, "wifi_get_config")
+                .and_then(|w| msg_field(&w, "wifi_config"))
+                .ok_or("Router did not return wifi_config")?;
+
+            let mut sub = router_client
+                .req_submessage("wifi_set_config")
+                .ok_or("Missing wifi_set_config")?;
+            let cfg_field = sub
+                .descriptor()
+                .get_field_by_name("wifi_config")
+                .ok_or("Missing wifi_config")?;
+            let mut new_cfg = cur_cfg;
+            if let Some(f) = new_cfg.descriptor().get_field_by_name("bypass_mode") {
+                new_cfg.set_field(&f, Value::Bool(*enabled));
+            }
+            if let Some(f) = new_cfg.descriptor().get_field_by_name("apply_bypass_mode") {
+                new_cfg.set_field(&f, Value::Bool(true));
+            }
+            sub.set_field(&cfg_field, Value::Message(new_cfg));
+            router_client
+                .call_field("wifi_set_config", Some(sub), 5000)
+                .await?;
         }
     }
     Ok(())
@@ -505,6 +809,14 @@ fn map_status_to_snapshot(
             attitude_estimation_state: align
                 .map(|a| str_field(a, "attitude_estimation_state"))
                 .unwrap_or_default(),
+            actuator_state: align
+                .map(|a| str_field(a, "actuator_state"))
+                .filter(|x| !x.is_empty())
+                .unwrap_or_else(|| "ACTUATOR_STATE_IDLE".to_string()),
+            mobility_class: {
+                let m = str_field(s, "mobility_class");
+                if m.is_empty() { "STATIONARY".to_string() } else { m }
+            },
         },
         gps: GpsInfo {
             valid: gps.map(|g| bool_field(g, "gps_valid")).unwrap_or(false),
@@ -516,6 +828,9 @@ fn map_status_to_snapshot(
         obstruction_map,
         router,
         usage: UsageStats::default(),
+        seconds_until_swupdate_reboot_possible: s
+            .get_field_by_name("seconds_until_swupdate_reboot_possible")
+            .map(|_| i64_field(s, "seconds_until_swupdate_reboot_possible")),
     }
 }
 
@@ -674,7 +989,7 @@ async fn run_demo_speedtest(
         p.current_mbps = dl;
         p.download_mbps = Some(dl);
         drop(p);
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
     }
     let mut ul = 0.0;
     for i in 1..=8 {
@@ -688,7 +1003,7 @@ async fn run_demo_speedtest(
         p.current_mbps = ul;
         p.upload_mbps = Some(ul);
         drop(p);
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
     }
     let _ = target;
     Ok((lat, dl, ul))
@@ -889,7 +1204,7 @@ async fn run_fast_speedtest(
             p.current_mbps = mbps;
             p.download_mbps = Some(mbps);
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
     }
 
     for h in handles {
@@ -961,7 +1276,7 @@ async fn run_fast_speedtest(
             p.current_mbps = mbps;
             p.upload_mbps = Some(mbps);
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
     }
 
     for h in ul_handles {
@@ -1071,7 +1386,7 @@ async fn run_mlab_speedtest(
                 if dl_start.elapsed() >= warmup {
                     steady_dl_bytes += len;
                 }
-                if last_ui.elapsed() >= Duration::from_millis(200) {
+                if last_ui.elapsed() >= Duration::from_millis(80) {
                     last_ui = Instant::now();
                     let elapsed = dl_start.elapsed();
                     let mbps = if elapsed > warmup + Duration::from_millis(200) {
@@ -1132,7 +1447,7 @@ async fn run_mlab_speedtest(
         if ul_start.elapsed() >= warmup {
             steady_ul_bytes += len;
         }
-        if last_ul_ui.elapsed() >= Duration::from_millis(200) {
+        if last_ul_ui.elapsed() >= Duration::from_millis(80) {
             last_ul_ui = Instant::now();
             let elapsed = ul_start.elapsed();
             let mbps = if elapsed > warmup + Duration::from_millis(200) {
@@ -1291,7 +1606,7 @@ async fn measure_download(
             p.current_mbps = mbps;
             p.download_mbps = Some(mbps);
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
     }
 
     for h in handles {
@@ -1375,7 +1690,7 @@ async fn measure_upload(
             p.current_mbps = mbps;
             p.upload_mbps = Some(mbps);
         }
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
     }
 
     for h in handles {
@@ -1396,4 +1711,294 @@ async fn measure_upload(
             / 1_000_000.0
     };
     Ok(mbps)
+}
+
+pub async fn fetch_device_configs(
+    dish_addr: &str,
+    is_demo: bool,
+) -> Result<serde_json::Value, String> {
+    if is_demo {
+        return Ok(serde_json::json!({
+            "dishConfig": {
+                "snowMeltMode": "AUTO",
+                "swupdateRebootHour": 3,
+                "swupdateThreeDayDeferralEnabled": false,
+                "levelDishMode": "TILT_LIKE_NORMAL",
+                "powerSaveMode": false,
+                "powerSaveStartMinutes": 1380,
+                "powerSaveDurationMinutes": 360,
+            },
+            "wifiConfig": {
+                "countryCode": "US",
+                "nameservers": [],
+                "customDnsDisabled": false,
+                "bypassMode": false,
+                "networks": [
+                    {
+                        "ipv4": "192.168.1.1/24",
+                        "domain": "lan",
+                        "basicServiceSets": [
+                            { "bssid": "demo:2g", "ssid": "Starlink 2.4 GHz (Demo)", "band": "RF_2GHZ", "ifaceName": "wl0" },
+                            { "bssid": "demo:5g", "ssid": "Starlink 5 GHz (Demo)", "band": "RF_5GHZ", "ifaceName": "wl1" }
+                        ]
+                    }
+                ]
+            }
+        }));
+    }
+
+    let mut dish_client = StarlinkGrpcClient::new(dish_addr);
+    let mut router_client = StarlinkGrpcClient::new("192.168.1.1:9000");
+
+    let dish_json = match dish_client.call_field("dish_get_config", None, 3000).await {
+        Ok(resp) => {
+            if let Some(cfg) = msg_field(&resp, "dish_get_config").and_then(|c| msg_field(&c, "dish_config")) {
+                serde_json::json!({
+                    "snowMeltMode": str_field(&cfg, "snow_melt_mode"),
+                    "swupdateRebootHour": i64_field(&cfg, "swupdate_reboot_hour"),
+                    "swupdateThreeDayDeferralEnabled": bool_field(&cfg, "swupdate_three_day_deferral_enabled"),
+                    "levelDishMode": str_field(&cfg, "level_dish_mode"),
+                    "powerSaveMode": bool_field(&cfg, "power_save_mode"),
+                    "powerSaveStartMinutes": i64_field(&cfg, "power_save_start_minutes"),
+                    "powerSaveDurationMinutes": i64_field(&cfg, "power_save_duration_minutes"),
+                })
+            } else {
+                serde_json::Value::Null
+            }
+        }
+        Err(_) => serde_json::Value::Null,
+    };
+
+    let wifi_json = match router_client.call_field("wifi_get_config", None, 3000).await {
+        Ok(resp) => {
+            if let Some(cfg) = msg_field(&resp, "wifi_get_config").and_then(|c| msg_field(&c, "wifi_config")) {
+                let networks = match cfg.get_field_by_name("networks").as_deref() {
+                    Some(Value::List(nets)) => nets
+                        .iter()
+                        .filter_map(|v| match v {
+                            Value::Message(n) => {
+                                let bss = match n.get_field_by_name("basic_service_sets").as_deref() {
+                                    Some(Value::List(bl)) => bl
+                                        .iter()
+                                        .filter_map(|bv| match bv {
+                                            Value::Message(b) => Some(serde_json::json!({
+                                                "bssid": str_field(b, "bssid"),
+                                                "ssid": str_field(b, "ssid"),
+                                                "band": str_field(b, "band"),
+                                                "ifaceName": str_field(b, "iface_name"),
+                                            })),
+                                            _ => None,
+                                        })
+                                        .collect::<Vec<_>>(),
+                                    _ => Vec::new(),
+                                };
+                                Some(serde_json::json!({
+                                    "ipv4": str_field(n, "ipv4"),
+                                    "domain": str_field(n, "domain"),
+                                    "basicServiceSets": bss,
+                                }))
+                            }
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>(),
+                    _ => Vec::new(),
+                };
+                serde_json::json!({
+                    "countryCode": str_field(&cfg, "country_code"),
+                    "nameservers": str_list(&cfg, "nameservers"),
+                    "customDnsDisabled": bool_field(&cfg, "custom_dns_disabled"),
+                    "bypassMode": bool_field(&cfg, "bypass_mode"),
+                    "networks": networks,
+                })
+            } else {
+                serde_json::Value::Null
+            }
+        }
+        Err(_) => serde_json::Value::Null,
+    };
+
+    Ok(serde_json::json!({
+        "dishConfig": dish_json,
+        "wifiConfig": wifi_json,
+    }))
+}
+
+static SAT_CACHE: tokio::sync::OnceCell<Mutex<Option<(Instant, serde_json::Value)>>> =
+    tokio::sync::OnceCell::const_new();
+
+fn parse_tle_triplet(name: &str, l1: &str, l2: &str) -> Option<serde_json::Value> {
+    if !l1.starts_with("1 ") || !l2.starts_with("2 ") || l1.len() < 32 || l2.len() < 63 {
+        return None;
+    }
+    let norad = l2[2..7].trim().parse::<u64>().ok()?;
+    let yy = l1[18..20].trim().parse::<i32>().ok()?;
+    let doy = l1[20..32].trim().parse::<f64>().ok()?;
+    let inc = l2[8..16].trim().parse::<f64>().ok()?;
+    let raan = l2[17..25].trim().parse::<f64>().ok()?;
+    let argp = l2[34..42].trim().parse::<f64>().ok()?;
+    let ma = l2[43..51].trim().parse::<f64>().ok()?;
+    let mm = l2[52..63].trim().parse::<f64>().ok()?;
+
+    let year = if yy < 57 { 2000 + yy } else { 1900 + yy };
+    let jan1 = chrono::NaiveDate::from_ymd_opt(year, 1, 1)?;
+    let dt = jan1.and_hms_opt(0, 0, 0)?
+        + chrono::Duration::milliseconds(((doy - 1.0) * 86_400_000.0) as i64);
+    let epoch = dt.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    Some(serde_json::json!({
+        "name": name.trim(),
+        "noradId": norad,
+        "inclinationDeg": inc,
+        "raanDeg": raan,
+        "argPerigeeDeg": argp,
+        "meanAnomalyDeg": ma,
+        "meanMotion": mm,
+        "epoch": epoch,
+    }))
+}
+
+pub async fn fetch_satellites() -> Result<serde_json::Value, String> {
+    let cell = SAT_CACHE.get_or_init(|| async { Mutex::new(None) }).await;
+    {
+        let guard = cell.lock().await;
+        if let Some((at, ref val)) = *guard {
+            if at.elapsed() < Duration::from_secs(3600) {
+                return Ok(val.clone());
+            }
+        }
+    }
+
+    // Check disk cache (valid for 6 hours)
+    let cache_path = dirs::config_dir()
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
+        .join("StarlinkMonitorRust")
+        .join("satellites_cache.json");
+    if let Ok(meta) = std::fs::metadata(&cache_path) {
+        if let Ok(modified) = meta.modified() {
+            if modified.elapsed().unwrap_or(Duration::from_secs(99999)) < Duration::from_secs(21600) {
+                if let Ok(raw) = std::fs::read_to_string(&cache_path) {
+                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                        if val.as_array().map(|a| !a.is_empty()).unwrap_or(false) {
+                            let mut guard = cell.lock().await;
+                            *guard = Some((Instant::now(), val.clone()));
+                            return Ok(val);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(12))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut parsed: Vec<serde_json::Value> = Vec::new();
+
+    // Primary: CelesTrak supplemental Starlink TLEs
+    if let Ok(resp) = client
+        .get("https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE=starlink&FORMAT=tle")
+        .send()
+        .await
+    {
+        if resp.status().is_success() {
+            if let Ok(body) = resp.text().await {
+                let lines: Vec<&str> = body.lines().map(|l| l.trim_end()).filter(|l| !l.is_empty()).collect();
+                let mut i = 0;
+                while i + 2 < lines.len() {
+                    if let Some(v) = parse_tle_triplet(lines[i], lines[i + 1], lines[i + 2]) {
+                        parsed.push(v);
+                        i += 3;
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    // Fallback: Open TLE API (if CelesTrak rate-limits / returns 403)
+    if parsed.is_empty() {
+        for page in [1, 2] {
+            let url = format!(
+                "https://tle.ivanstanojevic.me/api/tle/?search=STARLINK&page-size=100&page={page}"
+            );
+            if let Ok(resp) = client.get(&url).send().await {
+                if resp.status().is_success() {
+                    if let Ok(json) = resp.json::<serde_json::Value>().await {
+                        if let Some(members) = json.get("member").and_then(|m| m.as_array()) {
+                            for m in members {
+                                if let (Some(name), Some(l1), Some(l2)) = (
+                                    m.get("name").and_then(|x| x.as_str()),
+                                    m.get("line1").and_then(|x| x.as_str()),
+                                    m.get("line2").and_then(|x| x.as_str()),
+                                ) {
+                                    if let Some(v) = parse_tle_triplet(name, l1, l2) {
+                                        parsed.push(v);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if parsed.is_empty() {
+        return Err("Unable to fetch Starlink TLEs (rate-limited or offline)".to_string());
+    }
+
+    let step = (parsed.len() / 240).max(1);
+    let sampled: Vec<serde_json::Value> = parsed.into_iter().step_by(step).take(240).collect();
+
+    let out = serde_json::json!(sampled);
+    if let Some(parent) = cache_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(s) = serde_json::to_string(&out) {
+        let _ = std::fs::write(&cache_path, s);
+    }
+
+    let mut guard = cell.lock().await;
+    *guard = Some((Instant::now(), out.clone()));
+    Ok(out)
+}
+
+pub async fn fetch_location(dish_addr: &str) -> Result<serde_json::Value, String> {
+    let mut dish_client = StarlinkGrpcClient::new(dish_addr);
+    if let Ok(resp) = dish_client.call_field("get_location", None, 2000).await {
+        if let Some(loc) = msg_field(&resp, "get_location").and_then(|g| msg_field(&g, "lla")) {
+            let lat = f64_field(&loc, "lat");
+            let lon = f64_field(&loc, "lon");
+            if lat.abs() > 0.001 || lon.abs() > 0.001 {
+                return Ok(serde_json::json!({
+                    "lat": lat,
+                    "lon": lon,
+                    "source": "dish_gps",
+                }));
+            }
+        }
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(6))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let v: serde_json::Value = client
+        .get("http://ip-api.com/json/?fields=lat,lon,city,country")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(serde_json::json!({
+        "lat": v.get("lat").and_then(|x| x.as_f64()).unwrap_or(0.0),
+        "lon": v.get("lon").and_then(|x| x.as_f64()).unwrap_or(0.0),
+        "city": v.get("city").and_then(|x| x.as_str()).unwrap_or(""),
+        "country": v.get("country").and_then(|x| x.as_str()).unwrap_or(""),
+        "source": "ip",
+    }))
 }

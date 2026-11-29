@@ -1,7 +1,7 @@
 use crate::types::{
-    AlignmentInfo, ConnectionState, DishAlert, GpsInfo, HistorySeries, ObstructionMapData,
-    OutageEvent, ReadyStates, RouterInfo, SnowMeltMode, StarlinkSnapshot, UsageStats,
-    WifiClientInfo,
+    AlignmentInfo, ConnectionState, DishAlert, GpsInfo, HistorySeries, MeshNodeInfo,
+    ObstructionMapData, OutageEvent, ReadyStates, RouterInfo, SnowMeltMode, StarlinkSnapshot,
+    UsageStats, WifiClientInfo,
 };
 
 const GRID_SIZE: usize = 123;
@@ -154,6 +154,8 @@ impl DemoProvider {
                 desired_elevation_deg: 72.0,
                 attitude_uncertainty_deg: 0.41,
                 attitude_estimation_state: "FILTER_CONVERGED".to_string(),
+                actuator_state: "ACTUATOR_STATE_IDLE".to_string(),
+                mobility_class: "STATIONARY".to_string(),
             },
             gps: GpsInfo {
                 valid: true,
@@ -210,6 +212,16 @@ impl DemoProvider {
                         ip_address: "192.168.1.101".to_string(),
                         iface: "ETH".to_string(),
                         signal_strength: None,
+                        client_id: Some(1001),
+                        role: "CLIENT".to_string(),
+                        connected_to: "Main Router".to_string(),
+                        snr: None,
+                        channel_width_mhz: None,
+                        rx_bytes: 1_240_000_000,
+                        tx_bytes: 210_000_000,
+                        rx_bps: 12_400_000.0,
+                        tx_bps: 1_800_000.0,
+                        associated_time_s: Some(14_200),
                     },
                     WifiClientInfo {
                         name: "Phone-5GHz".to_string(),
@@ -217,10 +229,28 @@ impl DemoProvider {
                         ip_address: "192.168.1.108".to_string(),
                         iface: "WL5".to_string(),
                         signal_strength: Some(-54.0),
+                        client_id: Some(1002),
+                        role: "CLIENT".to_string(),
+                        connected_to: "Main Router".to_string(),
+                        snr: Some(36.0),
+                        channel_width_mhz: Some(80),
+                        rx_bytes: 420_000_000,
+                        tx_bytes: 48_000_000,
+                        rx_bps: 850_000.0,
+                        tx_bps: 120_000.0,
+                        associated_time_s: Some(5_400),
                     },
                 ],
+                mesh_nodes: vec![MeshNodeInfo {
+                    device_id: "Router-DEMO-01".to_string(),
+                    display_name: "Main Router".to_string(),
+                    hardware_version: "v3 (Demo)".to_string(),
+                    role: "CONTROLLER".to_string(),
+                    last_seen: "Online".to_string(),
+                }],
             }),
             usage: UsageStats::default(),
+            seconds_until_swupdate_reboot_possible: Some(-1),
         }
     }
 }
