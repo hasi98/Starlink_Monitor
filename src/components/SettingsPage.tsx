@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AppSettings, DataSourceMode, TaskbarMetricId } from '../types/starlink';
+import { AppSettings, TaskbarMetricId } from '../types/starlink';
 
 const TASKBAR_METRIC_OPTIONS: { id: TaskbarMetricId; label: string; sample: string }[] = [
   { id: 'downlink', label: 'Downlink Speed', sample: '↓ 124M' },
@@ -49,25 +49,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
             >
               {saved ? 'Saved!' : 'Apply'}
             </button>
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-slate-400">Data Source Mode</label>
-          <div className="mt-1.5 grid grid-cols-3 gap-2">
-            {(['auto', 'live', 'demo'] as DataSourceMode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => void onUpdate({ dataSource: m })}
-                className={`rounded-xl border px-3 py-2 text-xs font-semibold capitalize transition ${
-                  settings.dataSource === m
-                    ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {m === 'auto' ? 'Auto (Live + Demo)' : m === 'live' ? 'Live Dish Only' : 'Demo Simulation'}
-              </button>
-            ))}
           </div>
         </div>
 

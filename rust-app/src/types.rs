@@ -466,7 +466,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             dish_address: "192.168.100.1:9200".to_string(),
-            data_source: DataSourceMode::Auto,
+            data_source: DataSourceMode::Live,
             poll_interval_ms: 1000,
             minimize_to_tray: true,
             launch_at_login: false,

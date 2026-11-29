@@ -245,22 +245,17 @@ pub fn spawn_telemetry_service(
                         )
                     }
                     Err(err) => {
-                        if settings.data_source == DataSourceMode::Auto {
-                            demo.next_snapshot(Some(
-                                "Dish unreachable at configured address — showing Demo mode"
-                                    .to_string(),
-                            ))
-                        } else {
-                            let mut prev = tx.borrow().clone();
-                            prev.is_demo = false;
-                            prev.reachable = false;
-                            prev.state = ConnectionState::Disconnected;
-                            prev.downlink_bps = 0.0;
-                            prev.uplink_bps = 0.0;
-                            prev.pop_ping_latency_ms = 0.0;
-                            prev.error_message = Some(err);
-                            prev
-                        }
+                        let mut prev = tx.borrow().clone();
+                        prev.is_demo = false;
+                        prev.reachable = false;
+                        prev.state = ConnectionState::Disconnected;
+                        prev.downlink_bps = 0.0;
+                        prev.uplink_bps = 0.0;
+                        prev.pop_ping_latency_ms = 0.0;
+                        prev.error_message = Some(format!(
+                            "Unable to reach Starlink dish ({err})"
+                        ));
+                        prev
                     }
                 }
             };

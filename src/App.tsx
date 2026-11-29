@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppSettings, DataSourceMode, DishAction, StarlinkSnapshot } from './types/starlink';
+import { AppSettings, DishAction, StarlinkSnapshot } from './types/starlink';
 import { TitleBar } from './components/TitleBar';
 import { NavTab, Sidebar } from './components/Sidebar';
 import { OverviewPage } from './components/OverviewPage';
@@ -57,10 +57,6 @@ export const App: React.FC = () => {
     setSettings(next);
   };
 
-  const handleChangeMode = (mode: DataSourceMode) => {
-    void handleUpdateSettings({ dataSource: mode });
-  };
-
   const handleToggleWidget = async () => {
     const visible = await window.starlinkAPI.toggleWidget();
     setSettings((prev) => (prev ? { ...prev, widgetVisible: visible } : prev));
@@ -75,7 +71,6 @@ export const App: React.FC = () => {
       <TitleBar
         snapshot={snapshot}
         settings={settings}
-        onChangeMode={handleChangeMode}
         onToggleWidget={() => void handleToggleWidget()}
       />
 

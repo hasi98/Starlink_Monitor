@@ -1,19 +1,17 @@
 import React from 'react';
 import { Minus, Square, X, PictureInPicture2, Satellite } from 'lucide-react';
-import { AppSettings, DataSourceMode, StarlinkSnapshot } from '../types/starlink';
+import { AppSettings, StarlinkSnapshot } from '../types/starlink';
 import { getStateTheme } from '../utils/format';
 
 interface TitleBarProps {
   snapshot: StarlinkSnapshot;
   settings: AppSettings;
-  onChangeMode: (mode: DataSourceMode) => void;
   onToggleWidget: () => void;
 }
 
 export const TitleBar: React.FC<TitleBarProps> = ({
   snapshot,
   settings,
-  onChangeMode,
   onToggleWidget,
 }) => {
   const theme = getStateTheme(snapshot.state);
@@ -36,22 +34,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       </div>
 
       <div className="app-no-drag flex items-center gap-2">
-        <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900/80 p-0.5 text-[11px]">
-          {(['auto', 'live', 'demo'] as DataSourceMode[]).map((m) => (
-            <button
-              key={m}
-              onClick={() => onChangeMode(m)}
-              className={`rounded-md px-2.5 py-1 font-medium capitalize transition ${
-                settings.dataSource === m
-                  ? 'bg-slate-700/80 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-
         <button
           onClick={onToggleWidget}
           title={settings.widgetVisible ? 'Hide Desktop Widget' : 'Show Desktop Widget'}

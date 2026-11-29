@@ -3,6 +3,14 @@ name = "starlink-monitor"
 version = "1.0.0"
 edition = "2021"
 
+[[bin]]
+name = "starlink-monitor"
+path = "src/main.rs"
+
+[[bin]]
+name = "starlink-monitor-setup"
+path = "src/bin/setup.rs"
+
 [dependencies]
 tao = "0.31"
 wry = "0.48"
