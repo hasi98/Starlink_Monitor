@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Power, RotateCcw, Snowflake, XCircle } from 'lucide-react';
 import { DishAction, SnowMeltMode, StarlinkSnapshot } from '../types/starlink';
+import { formatHardwareName } from '../utils/format';
 
 interface NetworkDishPageProps {
   snapshot: StarlinkSnapshot;
@@ -24,11 +25,11 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
   };
 
   const readyItems = [
-    { key: 'scp', label: 'SCP Control Plane', ok: snapshot.readyStates.scp },
-    { key: 'l1l2', label: 'L1 / L2 Link', ok: snapshot.readyStates.l1l2 },
-    { key: 'xphy', label: 'XPHY Interface', ok: snapshot.readyStates.xphy },
-    { key: 'aap', label: 'AAP Routing', ok: snapshot.readyStates.aap },
-    { key: 'rf', label: 'RF Phased Array', ok: snapshot.readyStates.rf },
+    { key: 'scp', label: 'Dish Control', ok: snapshot.readyStates.scp },
+    { key: 'l1l2', label: 'Satellite Link', ok: snapshot.readyStates.l1l2 },
+    { key: 'xphy', label: 'Ethernet Connection', ok: snapshot.readyStates.xphy },
+    { key: 'aap', label: 'Network Routing', ok: snapshot.readyStates.aap },
+    { key: 'rf', label: 'Antenna Array', ok: snapshot.readyStates.rf },
   ];
 
   return (
@@ -52,8 +53,8 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
             <span className="font-mono text-xs text-slate-200">{snapshot.deviceInfo.id}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400">Hardware Version</span>
-            <span className="font-mono text-slate-200">{snapshot.deviceInfo.hardwareVersion}</span>
+            <span className="text-slate-400">Dish Model</span>
+            <span className="text-slate-200">{formatHardwareName(snapshot.deviceInfo.hardwareVersion)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Software Version</span>

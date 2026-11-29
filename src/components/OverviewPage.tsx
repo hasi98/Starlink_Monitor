@@ -11,7 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { StarlinkSnapshot } from '../types/starlink';
-import { formatDurationNs, formatSpeed, formatUptime, getStateTheme } from '../utils/format';
+import { formatDurationNs, formatOutageCause, formatSpeed, formatUptime, getStateTheme } from '../utils/format';
 import { LiveChart } from './LiveChart';
 
 interface OverviewPageProps {
@@ -60,7 +60,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ snapshot, onNavigate
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-slate-300">
               <Radio className="h-3.5 w-3.5 text-emerald-400" />
-              <span>SNR {snapshot.isSnrAboveNoiseFloor ? 'Good' : 'Low'}</span>
+              <span>
+                {snapshot.usage ? `${snapshot.usage.todayUptimePct.toFixed(2)}% Uptime Today` : `SNR ${snapshot.isSnrAboveNoiseFloor ? 'Good' : 'Low'}`}
+              </span>
             </div>
             <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-slate-300">
               <Zap className="h-3.5 w-3.5 text-amber-400" />
@@ -103,7 +105,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ snapshot, onNavigate
             <ArrowDown className="h-4 w-4 text-sky-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-3xl font-bold tracking-tight text-white">{dl.value}</span>
+            <span className="text-3xl font-bold tracking-tight text-sky-300">{dl.value}</span>
             <span className="text-sm text-slate-400">{dl.unit}</span>
           </div>
         </div>
@@ -114,7 +116,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ snapshot, onNavigate
             <ArrowUp className="h-4 w-4 text-violet-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-3xl font-bold tracking-tight text-white">{ul.value}</span>
+            <span className="text-3xl font-bold tracking-tight text-violet-300">{ul.value}</span>
             <span className="text-sm text-slate-400">{ul.unit}</span>
           </div>
         </div>
@@ -125,7 +127,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ snapshot, onNavigate
             <Gauge className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-3xl font-bold tracking-tight text-white">{ping}</span>
+            <span className="text-3xl font-bold tracking-tight text-emerald-300">{ping}</span>
             <span className="text-sm text-slate-400">ms</span>
           </div>
         </div>
@@ -209,8 +211,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ snapshot, onNavigate
             {snapshot.history.outages.slice(0, 5).map((o, idx) => (
               <div key={idx} className="flex items-center justify-between py-2.5 text-sm">
                 <div className="flex items-center gap-3">
-                  <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-200">
-                    {o.cause}
+                  <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200">
+                    {formatOutageCause(o.cause)}
                   </span>
                   <span className="text-xs text-slate-400">
                     {o.didSwitch ? 'Switched satellite' : 'Brief interruption'}

@@ -84,6 +84,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
             <option value={5000}>5 seconds (Low Overhead)</option>
           </select>
         </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-400">
+            Scheduled Speed Test (Skipped in Match Mode)
+          </label>
+          <select
+            value={settings.autoSpeedtestHours ?? 0}
+            onChange={(e) => void onUpdate({ autoSpeedtestHours: Number(e.target.value) })}
+            className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-500"
+          >
+            <option value={0}>Off (Manual Only)</option>
+            <option value={6}>Every 6 hours</option>
+            <option value={12}>Every 12 hours</option>
+            <option value={24}>Daily (Every 24 hours)</option>
+          </select>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
@@ -99,6 +115,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
             key: 'widgetAlwaysOnTop' as const,
             title: 'Keep Widget Always on Top',
             desc: 'Pin the floating widget above other application windows',
+          },
+          {
+            key: 'notificationsEnabled' as const,
+            title: 'Connection & Outage Notifications',
+            desc: 'Show Windows notifications when Starlink goes offline (>10s) or recovers',
           },
           {
             key: 'minimizeToTray' as const,

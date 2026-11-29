@@ -30,6 +30,55 @@ export function formatDurationNs(ns: number): string {
   return `${min}m ${rem}s`;
 }
 
+export function formatBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 MB';
+  const mb = bytes / (1024 * 1024);
+  if (mb < 1024) return `${mb.toFixed(1)} MB`;
+  const gb = mb / 1024;
+  if (gb < 1024) return `${gb.toFixed(2)} GB`;
+  return `${(gb / 1024).toFixed(2)} TB`;
+}
+
+export function formatHardwareName(raw: string): string {
+  const s = raw.toLowerCase();
+  if (!raw || raw === 'Unknown') return 'Starlink Dish';
+  if (s.includes('mini')) return 'Starlink Mini';
+  if (s.includes('hp') || s.includes('high_performance')) return 'Starlink High Performance';
+  if (s.includes('rev4') || s.includes('catapult')) return 'Starlink Standard (Gen 3)';
+  if (s.includes('rev3') || s.includes('rev2')) return 'Starlink Standard (Gen 2)';
+  if (s.includes('rev1')) return 'Starlink Standard (Gen 1)';
+  return raw;
+}
+
+export function formatOutageCause(cause: string): string {
+  switch (cause) {
+    case 'NO_SATS':
+      return 'No Satellites';
+    case 'NO_PINGS':
+      return 'Signal Drop';
+    case 'NO_DOWNLINK':
+      return 'No Downlink';
+    case 'OBSTRUCTED':
+      return 'Obstructed';
+    case 'THERMAL_SHUTDOWN':
+      return 'Overheating';
+    case 'BOOTING':
+      return 'Rebooting';
+    case 'STOWED':
+      return 'Stowed';
+    case 'UNKNOWN':
+      return 'Brief Drop';
+    default:
+      return cause.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+}
+
+export function formatFilterState(state: string): string {
+  if (state === 'FILTER_CONVERGED') return 'Locked & Ready';
+  if (state === 'FILTER_INITIALIZING' || state === 'FILTER_CONVERGING') return 'Calibrating';
+  return state.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function getStateTheme(state: ConnectionState): {
   label: string;
   dot: string;

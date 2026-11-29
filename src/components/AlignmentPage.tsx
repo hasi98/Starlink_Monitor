@@ -1,6 +1,7 @@
 import React from 'react';
 import { Compass, Satellite } from 'lucide-react';
 import { StarlinkSnapshot } from '../types/starlink';
+import { formatFilterState } from '../utils/format';
 
 interface AlignmentPageProps {
   snapshot: StarlinkSnapshot;
@@ -121,7 +122,9 @@ export const AlignmentPage: React.FC<AlignmentPageProps> = ({ snapshot }) => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Attitude Filter</span>
-                <span className="font-mono text-xs text-slate-200">{alignment.attitudeEstimationState}</span>
+                <span className="text-xs font-medium text-slate-200">
+                  {formatFilterState(alignment.attitudeEstimationState)}
+                </span>
               </div>
             </div>
           </div>

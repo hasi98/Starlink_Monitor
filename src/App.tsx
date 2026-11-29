@@ -4,17 +4,19 @@ import { TitleBar } from './components/TitleBar';
 import { NavTab, Sidebar } from './components/Sidebar';
 import { OverviewPage } from './components/OverviewPage';
 import { SpeedTestPage } from './components/SpeedTestPage';
+import { GamingPage } from './components/GamingPage';
+import { DataEnergyPage } from './components/DataEnergyPage';
 import { StatisticsPage } from './components/StatisticsPage';
 import { ObstructionsPage } from './components/ObstructionsPage';
 import { AlignmentPage } from './components/AlignmentPage';
 import { NetworkDishPage } from './components/NetworkDishPage';
 import { SettingsPage } from './components/SettingsPage';
 import { WidgetView } from './components/WidgetView';
-import { TaskbarView } from './components/TaskbarView';
+import { PopoverView } from './components/PopoverView';
 
 export const App: React.FC = () => {
   const isWidget = window.location.hash === '#widget';
-  const isTaskbar = window.location.hash === '#taskbar';
+  const isPopover = window.location.hash === '#popover';
   const [snapshot, setSnapshot] = useState<StarlinkSnapshot | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
@@ -42,8 +44,8 @@ export const App: React.FC = () => {
     );
   }
 
-  if (isTaskbar) {
-    return <TaskbarView snapshot={snapshot} settings={settings} />;
+  if (isPopover) {
+    return <PopoverView snapshot={snapshot} />;
   }
 
   if (isWidget) {
@@ -85,6 +87,12 @@ export const App: React.FC = () => {
             <OverviewPage snapshot={snapshot} onNavigate={(tab) => setActiveTab(tab)} />
           )}
           {activeTab === 'speedtest' && <SpeedTestPage />}
+          {activeTab === 'gaming' && (
+            <GamingPage snapshot={snapshot} settings={settings} onUpdateSettings={handleUpdateSettings} />
+          )}
+          {activeTab === 'usage' && (
+            <DataEnergyPage snapshot={snapshot} settings={settings} onUpdateSettings={handleUpdateSettings} />
+          )}
           {activeTab === 'statistics' && <StatisticsPage snapshot={snapshot} />}
           {activeTab === 'obstructions' && (
             <ObstructionsPage snapshot={snapshot} onAction={(a) => void handleDishAction(a)} />

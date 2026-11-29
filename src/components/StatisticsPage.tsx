@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Download } from 'lucide-react';
 import { StarlinkSnapshot } from '../types/starlink';
-import { formatDurationNs } from '../utils/format';
+import { formatDurationNs, formatOutageCause } from '../utils/format';
 import { LiveChart } from './LiveChart';
 
 interface StatisticsPageProps {
@@ -21,6 +22,7 @@ function summarize(values: number[]): { min: number; avg: number; max: number } 
 }
 
 export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
+  const [exportNote, setExportNote] = useState<string | null>(null);
   const dlMbps = snapshot.history.downlinkBps.map((b) => b / 1_000_000);
   const ulMbps = snapshot.history.uplinkBps.map((b) => b / 1_000_000);
   const ping = snapshot.history.pingLatencyMs;
@@ -90,7 +92,29 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
       </div>
 
       <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-        <h2 className="mb-3 text-sm font-semibold text-white">Outage Log</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-white">Outage Log</h2>
+          <div className="flex items-center gap-2">
+            {exportNote && <span className="text-xs text-emerald-300">{exportNote}</span>}
+            {snapshot.history.outages.length > 0 && window.starlinkAPI.exportCsv && (
+              <button
+                onClick={async () => {
+                  const rows = [
+                    'Cause,Duration_ms,Satellite_Switch',
+                    ...snapshot.history.outages.map(
+                      (o) => `${formatOutageCause(o.cause)},${Math.round(o.durationNs / 1_000_000)},${o.didSwitch}`
+                    ),
+                  ].join('\n');
+                  const res = await window.starlinkAPI.exportCsv!(`starlink-outages-${Date.now()}.csv`, rows);
+                  if (res.ok) setExportNote('Saved to Downloads');
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+              >
+                <Download className="h-3.5 w-3.5" /> Export CSV
+              </button>
+            )}
+          </div>
+        </div>
         {snapshot.history.outages.length === 0 ? (
           <p className="text-sm text-slate-400">No outages in the current window.</p>
         ) : (
@@ -106,7 +130,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
               <tbody className="divide-y divide-slate-800/60">
                 {snapshot.history.outages.map((o, idx) => (
                   <tr key={idx} className="text-slate-300">
-                    <td className="py-2.5 font-mono text-slate-100">{o.cause}</td>
+                    <td className="py-2.5 font-medium text-slate-100">{formatOutageCause(o.cause)}</td>
                     <td className="py-2.5 font-mono">{formatDurationNs(o.durationNs)}</td>
                     <td className="py-2.5">{o.didSwitch ? 'Yes' : 'No'}</td>
                   </tr>

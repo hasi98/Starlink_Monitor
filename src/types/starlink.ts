@@ -85,6 +85,29 @@ export interface ReadyStates {
   rf: boolean;
 }
 
+export interface DailyUsageEntry {
+  date: string;
+  downBytes: number;
+  upBytes: number;
+  kwh: number;
+}
+
+export interface UsageStats {
+  sessionDownBytes: number;
+  sessionUpBytes: number;
+  sessionKwh: number;
+  todayDownBytes: number;
+  todayUpBytes: number;
+  todayKwh: number;
+  monthDownBytes: number;
+  monthUpBytes: number;
+  monthKwh: number;
+  peakDownBps: number;
+  peakUpBps: number;
+  todayUptimePct: number;
+  dailyHistory: DailyUsageEntry[];
+}
+
 export interface StarlinkSnapshot {
   timestamp: number;
   mode: 'live' | 'demo';
@@ -133,6 +156,7 @@ export interface StarlinkSnapshot {
   history: HistorySeries;
   obstructionMap: ObstructionMapData | null;
   router: RouterInfo | null;
+  usage?: UsageStats;
 }
 
 export type TaskbarMetricId = 'downlink' | 'uplink' | 'ping' | 'power' | 'uptime' | 'obstruction';
@@ -143,6 +167,7 @@ export interface AppSettings {
   pollIntervalMs: number;
   minimizeToTray: boolean;
   launchAtLogin: boolean;
+  notificationsEnabled: boolean;
   widgetVisible: boolean;
   widgetAlwaysOnTop: boolean;
   widgetCompact: boolean;
@@ -150,6 +175,12 @@ export interface AppSettings {
   taskbarEnabled: boolean;
   taskbarMetrics: TaskbarMetricId[];
   taskbarPosition?: { x: number; y: number };
+  monthlyDataCapGb: number;
+  electricityRate: number;
+  currencySymbol: string;
+  batteryCapacityWh: number;
+  gamingMode: boolean;
+  autoSpeedtestHours: number;
 }
 
 export type DishAction =
@@ -158,7 +189,7 @@ export type DishAction =
   | { type: 'setSnowMelt'; mode: SnowMeltMode }
   | { type: 'clearObstructionMap' };
 
-export type SpeedTestTarget = 'device' | 'router';
+export type SpeedTestTarget = 'cloudflare' | 'mlab' | 'fast' | 'router';
 
 export type SpeedTestPhase = 'idle' | 'latency' | 'download' | 'upload' | 'complete' | 'error';
 
@@ -169,6 +200,8 @@ export interface SpeedTestProgress {
   progressPct: number;
   currentMbps: number;
   latencyMs: number | null;
+  loadedLatencyMs?: number | null;
+  bufferbloatGrade?: string | null;
   downloadMbps: number | null;
   uploadMbps: number | null;
   error?: string;
@@ -179,6 +212,8 @@ export interface SpeedTestResult {
   timestamp: number;
   target: SpeedTestTarget;
   latencyMs: number;
+  loadedLatencyMs?: number | null;
+  bufferbloatGrade?: string | null;
   downloadMbps: number;
   uploadMbps: number;
   mode: 'live' | 'demo';
@@ -201,4 +236,7 @@ export interface StarlinkAPI {
   maximizeWindow: () => Promise<void>;
   closeWindow: () => Promise<void>;
   getAppVersion: () => Promise<string>;
+  exportCsv?: (filename: string, content: string) => Promise<{ ok: boolean; path?: string; error?: string }>;
+  resetUsage?: (scope: 'session' | 'today' | 'month') => Promise<void>;
+  pingTargets?: (targets: { id: string; host: string; port: number }[]) => Promise<{ id: string; latencyMs: number | null; ok: boolean }[]>;
 }

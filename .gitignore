@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-electron/
 release/
+rust-app/target/
 *.log
 npm-debug.log*
 .DS_Store

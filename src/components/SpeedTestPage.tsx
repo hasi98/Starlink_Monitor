@@ -1,8 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Gauge, Laptop, Play, Router, Square } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Gauge, Globe, Laptop, Play, Router, Square } from 'lucide-react';
 import { SpeedTestProgress, SpeedTestResult, SpeedTestTarget } from '../types/starlink';
 
 const HISTORY_KEY = 'starlink_speedtest_history_v1';
+
+const PROVIDERS: { id: SpeedTestTarget; label: string; icon: React.FC<{ className?: string }> }[] = [
+  { id: 'cloudflare', label: 'Cloudflare', icon: Laptop },
+  { id: 'mlab', label: 'M-Lab (Google)', icon: Globe },
+  { id: 'fast', label: 'Fast.com (Netflix)', icon: Globe },
+  { id: 'router', label: 'Starlink Router', icon: Router },
+];
+
+function providerLabel(id: SpeedTestTarget | string): string {
+  switch (id) {
+    case 'cloudflare':
+    case 'device':
+      return 'Cloudflare';
+    case 'mlab':
+      return 'M-Lab (Google)';
+    case 'fast':
+      return 'Fast.com (Netflix)';
+    case 'router':
+      return 'Starlink Router';
+    default:
+      return String(id);
+  }
+}
 
 function loadHistory(): SpeedTestResult[] {
   try {
@@ -14,10 +37,10 @@ function loadHistory(): SpeedTestResult[] {
 }
 
 export const SpeedTestPage: React.FC = () => {
-  const [target, setTarget] = useState<SpeedTestTarget>('device');
+  const [target, setTarget] = useState<SpeedTestTarget>('cloudflare');
   const [progress, setProgress] = useState<SpeedTestProgress>({
     running: false,
-    target: 'device',
+    target: 'cloudflare',
     phase: 'idle',
     progressPct: 0,
     currentMbps: 0,
@@ -27,6 +50,7 @@ export const SpeedTestPage: React.FC = () => {
   });
   const [history, setHistory] = useState<SpeedTestResult[]>(loadHistory);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [exportNote, setExportNote] = useState<string | null>(null);
 
   useEffect(() => {
     const unsub = window.starlinkAPI.onSpeedTestProgress((p) => {
@@ -91,31 +115,22 @@ export const SpeedTestPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900/80 p-1 text-xs">
-          <button
-            disabled={progress.running}
-            onClick={() => setTarget('device')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
-              target === 'device'
-                ? 'bg-sky-500/20 text-sky-300'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Laptop className="h-3.5 w-3.5" />
-            <span>Device (This PC)</span>
-          </button>
-          <button
-            disabled={progress.running}
-            onClick={() => setTarget('router')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
-              target === 'router'
-                ? 'bg-sky-500/20 text-sky-300'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Router className="h-3.5 w-3.5" />
-            <span>Starlink Router</span>
-          </button>
+        <div className="flex flex-wrap items-center rounded-xl border border-slate-800 bg-slate-900/80 p-1 text-xs">
+          {PROVIDERS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              disabled={progress.running}
+              onClick={() => setTarget(id)}
+              className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition ${
+                target === id
+                  ? 'bg-sky-500/20 text-sky-300'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -129,11 +144,29 @@ export const SpeedTestPage: React.FC = () => {
       <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-semibold tracking-wider text-sky-400 uppercase">
+            <div
+              className={`text-xs font-semibold tracking-wider uppercase ${
+                progress.phase === 'upload'
+                  ? 'text-violet-400'
+                  : progress.phase === 'latency'
+                    ? 'text-emerald-400'
+                    : 'text-sky-400'
+              }`}
+            >
               {phaseLabel}
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-4xl font-bold tracking-tight text-white">
+              <span
+                className={`text-4xl font-bold tracking-tight ${
+                  progress.phase === 'upload'
+                    ? 'text-violet-300'
+                    : progress.phase === 'latency'
+                      ? 'text-emerald-300'
+                      : progress.phase === 'download' || progress.downloadMbps !== null
+                        ? 'text-sky-300'
+                        : 'text-white'
+                }`}
+              >
                 {progress.running && progress.currentMbps > 0
                   ? progress.currentMbps.toFixed(1)
                   : progress.downloadMbps !== null
@@ -166,19 +199,23 @@ export const SpeedTestPage: React.FC = () => {
         {/* Progress bar */}
         <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-200"
+            className={`h-full rounded-full transition-all duration-200 ${
+              progress.phase === 'upload'
+                ? 'bg-gradient-to-r from-violet-500 to-fuchsia-400'
+                : 'bg-gradient-to-r from-sky-400 to-emerald-400'
+            }`}
             style={{ width: `${Math.min(100, Math.max(0, progress.progressPct))}%` }}
           />
         </div>
 
-        {/* 3 Result Metrics */}
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* 4 Result Metrics */}
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-xl bg-slate-900/70 p-4">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>DOWNLOAD</span>
               <ArrowDown className="h-4 w-4 text-sky-400" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold text-white">
+            <div className="mt-1.5 text-2xl font-bold text-sky-300">
               {progress.downloadMbps !== null ? `${progress.downloadMbps.toFixed(1)}` : '--'}{' '}
               <span className="text-xs font-normal text-slate-400">Mbps</span>
             </div>
@@ -189,7 +226,7 @@ export const SpeedTestPage: React.FC = () => {
               <span>UPLOAD</span>
               <ArrowUp className="h-4 w-4 text-violet-400" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold text-white">
+            <div className="mt-1.5 text-2xl font-bold text-violet-300">
               {progress.uploadMbps !== null ? `${progress.uploadMbps.toFixed(1)}` : '--'}{' '}
               <span className="text-xs font-normal text-slate-400">Mbps</span>
             </div>
@@ -197,12 +234,27 @@ export const SpeedTestPage: React.FC = () => {
 
           <div className="rounded-xl bg-slate-900/70 p-4">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>LATENCY</span>
+              <span>IDLE / LOADED PING</span>
               <Gauge className="h-4 w-4 text-emerald-400" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold text-white">
-              {progress.latencyMs !== null ? `${Math.round(progress.latencyMs)}` : '--'}{' '}
+            <div className="mt-1.5 text-2xl font-bold text-emerald-300">
+              {progress.latencyMs !== null ? `${Math.round(progress.latencyMs)}` : '--'}
+              {progress.loadedLatencyMs ? (
+                <span className="text-sm font-normal text-amber-300">
+                  {' '}/ {Math.round(progress.loadedLatencyMs)}
+                </span>
+              ) : null}{' '}
               <span className="text-xs font-normal text-slate-400">ms</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-slate-900/70 p-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>BUFFERBLOAT</span>
+              <Gauge className="h-4 w-4 text-amber-400" />
+            </div>
+            <div className="mt-1.5 text-2xl font-bold text-amber-300">
+              {progress.bufferbloatGrade ?? '--'}
             </div>
           </div>
         </div>
@@ -210,7 +262,30 @@ export const SpeedTestPage: React.FC = () => {
 
       {/* History */}
       <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-        <h2 className="mb-3 text-sm font-semibold text-white">Recent Speed Tests</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-white">Recent Speed Tests</h2>
+          <div className="flex items-center gap-2">
+            {exportNote && <span className="text-xs text-emerald-300">{exportNote}</span>}
+            {history.length > 0 && window.starlinkAPI.exportCsv && (
+              <button
+                onClick={async () => {
+                  const rows = [
+                    'Timestamp,Provider,Download_Mbps,Upload_Mbps,Latency_ms',
+                    ...history.map(
+                      (h) =>
+                        `${new Date(h.timestamp).toISOString()},${providerLabel(h.target)},${h.downloadMbps.toFixed(2)},${h.uploadMbps.toFixed(2)},${Math.round(h.latencyMs)}`
+                    ),
+                  ].join('\n');
+                  const res = await window.starlinkAPI.exportCsv!(`starlink-speedtests-${Date.now()}.csv`, rows);
+                  if (res.ok) setExportNote('Saved to Downloads');
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+              >
+                <Download className="h-3.5 w-3.5" /> Export CSV
+              </button>
+            )}
+          </div>
+        </div>
         {history.length === 0 ? (
           <p className="text-sm text-slate-400">No speed tests recorded yet.</p>
         ) : (
@@ -223,16 +298,18 @@ export const SpeedTestPage: React.FC = () => {
                   <th className="pb-2 font-medium">Download</th>
                   <th className="pb-2 font-medium">Upload</th>
                   <th className="pb-2 font-medium">Latency</th>
+                  <th className="pb-2 font-medium">Bufferbloat</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {history.map((h) => (
                   <tr key={h.id} className="text-slate-300">
                     <td className="py-2.5">{new Date(h.timestamp).toLocaleTimeString()}</td>
-                    <td className="py-2.5 capitalize">{h.target}</td>
+                    <td className="py-2.5">{providerLabel(h.target)}</td>
                     <td className="py-2.5 font-mono text-sky-300">{h.downloadMbps.toFixed(1)} Mbps</td>
                     <td className="py-2.5 font-mono text-violet-300">{h.uploadMbps.toFixed(1)} Mbps</td>
                     <td className="py-2.5 font-mono text-emerald-300">{Math.round(h.latencyMs)} ms</td>
+                    <td className="py-2.5 font-mono text-amber-300">{h.bufferbloatGrade ?? '--'}</td>
                   </tr>
                 ))}
               </tbody>

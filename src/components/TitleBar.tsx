@@ -19,7 +19,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   const theme = getStateTheme(snapshot.state);
 
   return (
-    <header className="app-drag flex h-11 shrink-0 items-center justify-between border-b border-slate-800/80 bg-[#070b14]/95 px-4 backdrop-blur">
+    <header className="app-drag flex h-11 shrink-0 items-center justify-between border-b border-slate-800/80 bg-[#070b14] px-4">
       <div className="flex items-center gap-3">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800/90 ring-1 ring-slate-700/70">
           <Satellite className="h-4 w-4 text-sky-400" />
@@ -29,7 +29,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider ${theme.badge}`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${theme.dot} animate-pulse`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${theme.dot}`} />
             {theme.label}
           </span>
         </div>

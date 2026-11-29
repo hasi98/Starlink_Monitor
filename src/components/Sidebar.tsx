@@ -3,15 +3,26 @@ import {
   Activity,
   Compass,
   Eye,
+  Gamepad2,
   Gauge,
   LayoutDashboard,
   Router,
   Settings,
+  Zap,
 } from 'lucide-react';
 import { StarlinkSnapshot } from '../types/starlink';
-import { formatUptime } from '../utils/format';
+import { formatHardwareName, formatUptime } from '../utils/format';
 
-export type NavTab = 'overview' | 'speedtest' | 'statistics' | 'obstructions' | 'alignment' | 'dish' | 'settings';
+export type NavTab =
+  | 'overview'
+  | 'speedtest'
+  | 'gaming'
+  | 'usage'
+  | 'statistics'
+  | 'obstructions'
+  | 'alignment'
+  | 'dish'
+  | 'settings';
 
 interface SidebarProps {
   active: NavTab;
@@ -22,6 +33,8 @@ interface SidebarProps {
 const NAV_ITEMS: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'speedtest', label: 'Speed Test', icon: Gauge },
+  { id: 'gaming', label: 'Gaming', icon: Gamepad2 },
+  { id: 'usage', label: 'Data & Energy', icon: Zap },
   { id: 'statistics', label: 'Statistics', icon: Activity },
   { id: 'obstructions', label: 'Obstructions', icon: Eye },
   { id: 'alignment', label: 'Alignment', icon: Compass },
@@ -58,9 +71,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ active, onSelect, snapshot }) 
           <span className="font-mono text-slate-200">{formatUptime(snapshot.uptimeSeconds)}</span>
         </div>
         <div className="mt-1.5 flex items-center justify-between text-slate-400">
-          <span>Hardware</span>
-          <span className="truncate max-w-[105px] font-mono text-slate-300" title={snapshot.deviceInfo.hardwareVersion}>
-            {snapshot.deviceInfo.hardwareVersion}
+          <span>Model</span>
+          <span className="truncate max-w-[125px] text-slate-200" title={formatHardwareName(snapshot.deviceInfo.hardwareVersion)}>
+            {formatHardwareName(snapshot.deviceInfo.hardwareVersion)}
           </span>
         </div>
         <div className="mt-1.5 flex items-center justify-between text-slate-400">

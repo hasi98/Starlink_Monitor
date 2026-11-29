@@ -83,7 +83,7 @@ export const WidgetView: React.FC<WidgetViewProps> = ({ snapshot, initialCompact
     <div className="app-drag flex h-full w-full flex-col justify-between rounded-2xl border border-slate-700/70 bg-[#070b14]/92 p-3.5 text-slate-100 shadow-2xl backdrop-blur-xl">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-full ${theme.dot} animate-pulse`} />
+          <span className={`h-2.5 w-2.5 rounded-full ${theme.dot}`} />
           <span className="text-xs font-bold tracking-wider text-slate-200">STARLINK</span>
           <span className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${theme.badge}`}>
             {theme.label}
