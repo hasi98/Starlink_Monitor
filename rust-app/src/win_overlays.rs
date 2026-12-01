@@ -10,8 +10,8 @@ use windows_sys::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, CreateFontW, CreateSolidBrush, DeleteDC, DeleteObject,
     DrawTextW, FillRect, GetDeviceCaps, GetMonitorInfoW, MonitorFromWindow, SelectObject,
     SetBkMode, SetTextColor, AC_SRC_ALPHA, AC_SRC_OVER, ANTIALIASED_QUALITY, BITMAPINFO,
-    BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, CLEARTYPE_QUALITY, DIB_RGB_COLORS, DT_LEFT,
-    DT_NOCLIP, DT_RIGHT, DT_SINGLELINE, FW_BOLD, FW_NORMAL, FW_SEMIBOLD, HBITMAP, HFONT,
+    BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, CLEARTYPE_QUALITY, DIB_RGB_COLORS, DT_CENTER,
+    DT_LEFT, DT_NOCLIP, DT_RIGHT, DT_SINGLELINE, FW_BOLD, FW_NORMAL, FW_SEMIBOLD, HBITMAP, HFONT,
     LOGPIXELSY, MONITORINFO, MONITOR_DEFAULTTONEAREST, TRANSPARENT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -195,10 +195,13 @@ pub struct NativeOverlays {
     taskbar_hwnd: HWND,
     widget_hwnd: HWND,
     font_small: HFONT,
+    font_label: HFONT,
     font_tb: HFONT,
     font_bold: HFONT,
     font_title: HFONT,
     dpi_scale: f32,
+    wg_w: i32,
+    wg_h: i32,
     taskbar_visible: bool,
     widget_visible: bool,
 }
@@ -234,8 +237,8 @@ impl NativeOverlays {
             let tb_h = (34.0 * dpi_scale).round() as i32;
             let (tb_x, tb_y) = compute_locked_taskbar_pos(tb_w, tb_h);
 
-            let wg_w = 270;
-            let wg_h = 112;
+            let wg_w = (296.0 * dpi_scale).round() as i32;
+            let wg_h = (122.0 * dpi_scale).round() as i32;
             let [wg_x, wg_y] = settings.widget_pos.unwrap_or([sw - wg_w - 24, sh - wg_h - 64]);
 
             let ex_style = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
@@ -293,7 +296,7 @@ impl NativeOverlays {
                 0,
                 0,
                 0,
-                FW_NORMAL as i32,
+                FW_SEMIBOLD as i32,
                 0,
                 0,
                 0,
@@ -305,23 +308,23 @@ impl NativeOverlays {
                 wide("Segoe UI").as_ptr(),
             );
             let font_small = CreateFontW(
-                -12,
+                (-11.0 * dpi_scale).round() as i32,
                 0,
                 0,
                 0,
-                FW_SEMIBOLD as i32,
+                FW_NORMAL as i32,
                 0,
                 0,
                 0,
                 1,
                 0,
                 0,
-                CLEARTYPE_QUALITY as u32,
+                ANTIALIASED_QUALITY as u32,
                 0,
                 wide("Consolas").as_ptr(),
             );
-            let font_bold = CreateFontW(
-                -15,
+            let font_label = CreateFontW(
+                (-9.5 * dpi_scale).round() as i32,
                 0,
                 0,
                 0,
@@ -332,12 +335,12 @@ impl NativeOverlays {
                 1,
                 0,
                 0,
-                CLEARTYPE_QUALITY as u32,
+                ANTIALIASED_QUALITY as u32,
                 0,
                 wide("Segoe UI").as_ptr(),
             );
-            let font_title = CreateFontW(
-                -11,
+            let font_bold = CreateFontW(
+                (-13.5 * dpi_scale).round() as i32,
                 0,
                 0,
                 0,
@@ -348,9 +351,25 @@ impl NativeOverlays {
                 1,
                 0,
                 0,
-                CLEARTYPE_QUALITY as u32,
+                ANTIALIASED_QUALITY as u32,
                 0,
-                wide("Segoe UI").as_ptr(),
+                wide("Consolas").as_ptr(),
+            );
+            let font_title = CreateFontW(
+                (-10.5 * dpi_scale).round() as i32,
+                0,
+                0,
+                0,
+                FW_BOLD as i32,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                ANTIALIASED_QUALITY as u32,
+                0,
+                wide("Consolas").as_ptr(),
             );
 
             if settings.taskbar_enabled {
@@ -365,10 +384,13 @@ impl NativeOverlays {
                 taskbar_hwnd,
                 widget_hwnd,
                 font_small,
+                font_label,
                 font_tb,
                 font_bold,
                 font_title,
                 dpi_scale,
+                wg_w,
+                wg_h,
                 taskbar_visible: settings.taskbar_enabled,
                 widget_visible: settings.widget_visible,
             }
@@ -520,7 +542,7 @@ impl NativeOverlays {
             right: w - right_pad + 2,
             bottom: h,
         };
-        SetTextColor(text_hdc, 0x00F8FAFC);
+        SetTextColor(text_hdc, 0x00FAEFEA); // BGR for #EAF0FA
         let tw = wide(label_text);
         DrawTextW(
             text_hdc,
@@ -532,7 +554,7 @@ impl NativeOverlays {
 
         let text_slice = std::slice::from_raw_parts(text_bits as *const u32, (w * h) as usize);
 
-        // Now compose the compact rounded pill + status dot + anti-aliased text in final DIB
+        // Now compose the Orbital Telemetry pill (#0A0F18/#0F1623 + subtle border + status dot + #EAF0FA text)
         let (hdc, hbmp, bits) = create_dib(w, h);
         let slice = std::slice::from_raw_parts_mut(bits as *mut u32, (w * h) as usize);
 
@@ -564,36 +586,43 @@ impl NativeOverlays {
                     continue;
                 }
 
-                // Pill background (#0F172A, ~92% alpha) with subtle border (#334155)
+                // Pill background (#0F1623, ~94% alpha) with subtle Orbital border (rgba(255,255,255,0.12) over #0F1623)
                 let edge_cov = (0.75 - dist).clamp(0.0, 1.0);
-                let is_border = dist > -1.1;
+                let is_border = dist > -1.05;
                 let (mut r, mut g, mut b, mut a) = if is_border {
-                    (51.0_f32, 65.0_f32, 85.0_f32, 235.0 * edge_cov)
+                    (36.0_f32, 46.0_f32, 66.0_f32, 240.0 * edge_cov)
                 } else {
-                    (15.0_f32, 23.0_f32, 42.0_f32, 235.0 * edge_cov)
+                    (15.0_f32, 22.0_f32, 35.0_f32, 240.0 * edge_cov)
                 };
 
-                // Status dot
+                // Status dot with soft Orbital halo
                 let d_dot = ((fx - dot_cx).powi(2) + (fy - dot_cy).powi(2)).sqrt() - dot_r;
-                if d_dot < 0.75 {
-                    let dc = (0.75 - d_dot).clamp(0.0, 1.0);
-                    r = r * (1.0 - dc) + (sr as f32) * dc;
-                    g = g * (1.0 - dc) + (sg as f32) * dc;
-                    b = b * (1.0 - dc) + (sb as f32) * dc;
-                    a = a.max(255.0 * dc);
+                if d_dot < 2.2 {
+                    if d_dot < 0.75 {
+                        let dc = (0.75 - d_dot).clamp(0.0, 1.0);
+                        r = r * (1.0 - dc) + (sr as f32) * dc;
+                        g = g * (1.0 - dc) + (sg as f32) * dc;
+                        b = b * (1.0 - dc) + (sb as f32) * dc;
+                        a = a.max(255.0 * dc);
+                    } else {
+                        let halo = ((2.2 - d_dot) / 1.45).clamp(0.0, 1.0) * 0.28;
+                        r = r * (1.0 - halo) + (sr as f32) * halo;
+                        g = g * (1.0 - halo) + (sg as f32) * halo;
+                        b = b * (1.0 - halo) + (sb as f32) * halo;
+                    }
                 }
 
-                // Composite anti-aliased text
+                // Composite anti-aliased text (#EAF0FA)
                 let tpx = text_slice[idx];
                 let tr = ((tpx >> 16) & 0xFF) as f32;
                 let tg = ((tpx >> 8) & 0xFF) as f32;
                 let tb = (tpx & 0xFF) as f32;
                 let lum = tr.max(tg).max(tb);
                 if lum > 0.0 {
-                    let ta = (lum / 220.0).clamp(0.0, 1.0);
-                    r = r * (1.0 - ta) + 248.0 * ta;
-                    g = g * (1.0 - ta) + 250.0 * ta;
-                    b = b * (1.0 - ta) + 252.0 * ta;
+                    let ta = (lum / 225.0).clamp(0.0, 1.0);
+                    r = r * (1.0 - ta) + 234.0 * ta;
+                    g = g * (1.0 - ta) + 240.0 * ta;
+                    b = b * (1.0 - ta) + 250.0 * ta;
                     a = a.max(255.0 * ta);
                 }
 
@@ -615,41 +644,120 @@ impl NativeOverlays {
     }
 
     unsafe fn render_widget(&self, snap: &StarlinkSnapshot) {
-        let w = 270i32;
-        let h = 112i32;
+        let w = self.wg_w;
+        let h = self.wg_h;
+        let s = self.dpi_scale;
         let (hdc, hbmp, bits) = create_dib(w, h);
         SetBkMode(hdc, TRANSPARENT as i32);
 
-        // Dark card fill
-        let bg_brush = CreateSolidBrush(0x00140B07); // BGR for #070B14
-        let full = RECT {
-            left: 0,
-            top: 0,
-            right: w,
-            bottom: h,
-        };
-        FillRect(hdc, &full, bg_brush);
-        DeleteObject(bg_brush as _);
+        let px_count = (w * h) as usize;
+        let slice = std::slice::from_raw_parts_mut(bits as *mut u32, px_count);
 
-        // Subtle border
-        let border_brush = CreateSolidBrush(0x00554133);
-        windows_sys::Win32::Graphics::Gdi::FrameRect(hdc, &full, border_brush);
-        DeleteObject(border_brush as _);
+        let [sr, sg, sb] = snap.state.rgb();
+        let outer_r = 14.0 * s;
+        let box_r = 9.0 * s;
 
-        // Title + State
+        let margin_x = 12.0 * s;
+        let gap = 7.0 * s;
+        let box_w = ((w as f32) - margin_x * 2.0 - gap * 2.0) / 3.0;
+        let box_top = 34.0 * s;
+        let box_bot = 88.0 * s;
+        let box_mid_y = (box_top + box_bot) * 0.5;
+        let box_half_h = (box_bot - box_top) * 0.5;
+        let box_half_w = box_w * 0.5;
+
+        let dot_cx = 16.0 * s;
+        let dot_cy = 18.0 * s;
+        let dot_r = 3.4 * s;
+        let footer_line_y = (94.0 * s).round() as i32;
+
+        // Pass 1: Paint Orbital Telemetry background (#0A0F18), 3 rounded metric cards (#0F1623),
+        // hairline divider, and glowing status dot into RGB before GDI ClearType/AA text.
+        for y in 0..h {
+            for x in 0..w {
+                let idx = (y * w + x) as usize;
+                let fx = x as f32 + 0.5;
+                let fy = y as f32 + 0.5;
+
+                let mut r = 10.0_f32;
+                let mut g = 15.0_f32;
+                let mut b = 24.0_f32; // #0A0F18
+
+                // Check 3 inner metric sub-cards (#0F1623 with 1px #1E293D border)
+                for c in 0..3 {
+                    let bx = margin_x + (c as f32) * (box_w + gap) + box_half_w;
+                    let ix = (box_half_w - box_r).max(0.0);
+                    let iy = (box_half_h - box_r).max(0.0);
+                    let qx = ((fx - bx).abs() - ix).max(0.0);
+                    let qy = ((fy - box_mid_y).abs() - iy).max(0.0);
+                    let d = (qx * qx + qy * qy).sqrt() - box_r;
+                    if d < 0.75 {
+                        let cov = (0.75 - d).clamp(0.0, 1.0);
+                        let (cr, cg, cb) = if d > -1.0 {
+                            (30.0_f32, 41.0_f32, 61.0_f32) // #1E293D border
+                        } else {
+                            (15.0_f32, 22.0_f32, 35.0_f32) // #0F1623 card fill
+                        };
+                        r = r * (1.0 - cov) + cr * cov;
+                        g = g * (1.0 - cov) + cg * cov;
+                        b = b * (1.0 - cov) + cb * cov;
+                    }
+                }
+
+                // Hairline divider above footer
+                if y == footer_line_y && fx >= margin_x && fx <= (w as f32) - margin_x {
+                    r = 25.0;
+                    g = 34.0;
+                    b = 50.0;
+                }
+
+                // Header status dot + halo
+                let d_dot = ((fx - dot_cx).powi(2) + (fy - dot_cy).powi(2)).sqrt() - dot_r;
+                if d_dot < 2.5 {
+                    if d_dot < 0.75 {
+                        let dc = (0.75 - d_dot).clamp(0.0, 1.0);
+                        r = r * (1.0 - dc) + (sr as f32) * dc;
+                        g = g * (1.0 - dc) + (sg as f32) * dc;
+                        b = b * (1.0 - dc) + (sb as f32) * dc;
+                    } else {
+                        let halo = ((2.5 - d_dot) / 1.75).clamp(0.0, 1.0) * 0.28;
+                        r = r * (1.0 - halo) + (sr as f32) * halo;
+                        g = g * (1.0 - halo) + (sg as f32) * halo;
+                        b = b * (1.0 - halo) + (sb as f32) * halo;
+                    }
+                }
+
+                let ru = (r.round() as u32).min(255);
+                let gu = (g.round() as u32).min(255);
+                let bu = (b.round() as u32).min(255);
+                slice[idx] = (ru << 16) | (gu << 8) | bu;
+            }
+        }
+
+        // Pass 2: Draw GDI typography natively on top of the Orbital cards
         let old_f = SelectObject(hdc, self.font_title as _);
-        SetTextColor(hdc, 0x00F8BD38); // BGR sky blue
-        let title_w = wide(&format!("STARLINK  •  {}", snap.state.label()));
-        let mut rt = RECT {
-            left: 12,
-            top: 10,
-            right: w - 12,
-            bottom: 26,
-        };
-        DrawTextW(hdc, title_w.as_ptr(), -1, &mut rt, DT_LEFT | DT_SINGLELINE);
 
-        // Metrics row
-        SelectObject(hdc, self.font_bold as _);
+        // Header: STARLINK + right-aligned State label
+        SetTextColor(hdc, 0x00FAEFEA); // #EAF0FA
+        let mut rt = RECT {
+            left: (25.0 * s).round() as i32,
+            top: (10.0 * s).round() as i32,
+            right: (165.0 * s).round() as i32,
+            bottom: (27.0 * s).round() as i32,
+        };
+        DrawTextW(hdc, wide("STARLINK").as_ptr(), -1, &mut rt, DT_LEFT | DT_SINGLELINE);
+
+        let state_bgr = ((sb as u32) << 16) | ((sg as u32) << 8) | (sr as u32);
+        SetTextColor(hdc, state_bgr);
+        let mut rs = RECT {
+            left: (150.0 * s).round() as i32,
+            top: (10.0 * s).round() as i32,
+            right: w - (12.0 * s).round() as i32,
+            bottom: (27.0 * s).round() as i32,
+        };
+        DrawTextW(hdc, wide(snap.state.label()).as_ptr(), -1, &mut rs, DT_RIGHT | DT_SINGLELINE);
+
+        // 3 Metric sub-cards (labels + values)
         let (dl_v, dl_u) = format_speed(snap.downlink_bps);
         let (ul_v, ul_u) = format_speed(snap.uplink_bps);
         let ping = if snap.pop_ping_latency_ms > 0.0 {
@@ -658,59 +766,128 @@ impl NativeOverlays {
             "-- ms".to_string()
         };
 
-        SetTextColor(hdc, 0x00F8BD38);
-        let mut r1 = RECT {
-            left: 12,
-            top: 34,
-            right: 102,
-            bottom: 58,
-        };
-        DrawTextW(hdc, wide(&format!("↓ {} {}", dl_v, dl_u)).as_ptr(), -1, &mut r1, DT_LEFT | DT_SINGLELINE);
+        let cols = [
+            ("DOWN", format!("{} {}", dl_v, dl_u), 0x00FFD58E_u32), // #8ED5FF
+            ("UP", format!("{} {}", ul_v, ul_u), 0x00FFBDCE_u32),   // #CEBDFF
+            ("PING", ping, 0x00AAE64E_u32),                         // #4EE6AA
+        ];
 
-        SetTextColor(hdc, 0x00F755A8);
-        let mut r2 = RECT {
-            left: 104,
-            top: 34,
-            right: 194,
-            bottom: 58,
-        };
-        DrawTextW(hdc, wide(&format!("↑ {} {}", ul_v, ul_u)).as_ptr(), -1, &mut r2, DT_LEFT | DT_SINGLELINE);
+        for (i, (lbl, val, val_bgr)) in cols.iter().enumerate() {
+            let left = (margin_x + (i as f32) * (box_w + gap) + 7.0 * s).round() as i32;
+            let right = (margin_x + (i as f32) * (box_w + gap) + box_w - 5.0 * s).round() as i32;
 
-        SetTextColor(hdc, 0x0099D334);
-        let mut r3 = RECT {
-            left: 196,
-            top: 34,
-            right: w - 12,
-            bottom: 58,
-        };
-        DrawTextW(hdc, wide(&ping).as_ptr(), -1, &mut r3, DT_RIGHT | DT_SINGLELINE);
+            SelectObject(hdc, self.font_label as _);
+            SetTextColor(hdc, 0x008C7162); // #62718C
+            let mut rl = RECT {
+                left,
+                top: (40.0 * s).round() as i32,
+                right,
+                bottom: (54.0 * s).round() as i32,
+            };
+            DrawTextW(hdc, wide(lbl).as_ptr(), -1, &mut rl, DT_LEFT | DT_SINGLELINE);
 
-        // Footer row (Power, Uptime, Obstruction)
+            SelectObject(hdc, self.font_bold as _);
+            SetTextColor(hdc, *val_bgr);
+            let mut rv = RECT {
+                left,
+                top: (57.0 * s).round() as i32,
+                right,
+                bottom: (82.0 * s).round() as i32,
+            };
+            DrawTextW(hdc, wide(val).as_ptr(), -1, &mut rv, DT_LEFT | DT_SINGLELINE | DT_NOCLIP);
+        }
+
+        // Footer row: Power (#FBBF24) · Uptime (#9AA8C0) · Obs (#9AA8C0)
         SelectObject(hdc, self.font_small as _);
-        SetTextColor(hdc, 0x00B8A394);
-        let footer = format!(
-            "Power: {:.0}W   •   Up: {}   •   Obs: {:.2}%",
-            snap.power_watts,
-            format_uptime(snap.uptime_seconds),
-            snap.fraction_obstructed * 100.0
-        );
-        let mut rf = RECT {
-            left: 12,
-            top: 78,
-            right: w - 12,
-            bottom: 98,
-        };
-        DrawTextW(hdc, wide(&footer).as_ptr(), -1, &mut rf, DT_LEFT | DT_SINGLELINE);
+        let f_top = (99.0 * s).round() as i32;
+        let f_bot = (116.0 * s).round() as i32;
+        let pad_i = margin_x.round() as i32;
 
-        // Set uniform premultiplied alpha = 235 across the card
-        let px_count = (w * h) as usize;
-        let slice = std::slice::from_raw_parts_mut(bits as *mut u32, px_count);
-        let a: u32 = 235;
-        for px in slice.iter_mut() {
-            let r = ((*px >> 16) & 0xFF) * a / 255;
-            let g = ((*px >> 8) & 0xFF) * a / 255;
-            let b = (*px & 0xFF) * a / 255;
-            *px = (a << 24) | (r << 16) | (g << 8) | b;
+        SetTextColor(hdc, 0x0024BFFB); // #FBBF24
+        let mut rf1 = RECT {
+            left: pad_i,
+            top: f_top,
+            right: pad_i + (56.0 * s).round() as i32,
+            bottom: f_bot,
+        };
+        let p_str = if snap.power_watts > 0.0 {
+            format!("{:.0}W", snap.power_watts)
+        } else {
+            "--W".to_string()
+        };
+        DrawTextW(hdc, wide(&p_str).as_ptr(), -1, &mut rf1, DT_LEFT | DT_SINGLELINE);
+
+        SetTextColor(hdc, 0x00C0A89A); // #9AA8C0
+        let mut rf2 = RECT {
+            left: (w / 2) - (62.0 * s).round() as i32,
+            top: f_top,
+            right: (w / 2) + (62.0 * s).round() as i32,
+            bottom: f_bot,
+        };
+        DrawTextW(
+            hdc,
+            wide(&format!("Up {}", format_uptime(snap.uptime_seconds))).as_ptr(),
+            -1,
+            &mut rf2,
+            DT_CENTER | DT_SINGLELINE,
+        );
+
+        SetTextColor(hdc, 0x008C7162); // #62718C
+        let mut rf3 = RECT {
+            left: w - pad_i - (82.0 * s).round() as i32,
+            top: f_top,
+            right: w - pad_i,
+            bottom: f_bot,
+        };
+        DrawTextW(
+            hdc,
+            wide(&format!("Obs {:.2}%", snap.fraction_obstructed * 100.0)).as_ptr(),
+            -1,
+            &mut rf3,
+            DT_RIGHT | DT_SINGLELINE,
+        );
+
+        // Pass 3: Apply smooth anti-aliased 14px rounded-rect outer SDF + border + premultiplied alpha
+        let half_w = (w as f32) * 0.5 - 1.0;
+        let half_h = (h as f32) * 0.5 - 1.0;
+        for y in 0..h {
+            for x in 0..w {
+                let idx = (y * w + x) as usize;
+                let fx = x as f32 + 0.5;
+                let fy = y as f32 + 0.5;
+                let cx = fx - (w as f32) * 0.5;
+                let cy = fy - (h as f32) * 0.5;
+                let ix = (half_w - outer_r).max(0.0);
+                let iy = (half_h - outer_r).max(0.0);
+                let qx = (cx.abs() - ix).max(0.0);
+                let qy = (cy.abs() - iy).max(0.0);
+                let dist = (qx * qx + qy * qy).sqrt() - outer_r;
+
+                if dist > 0.75 {
+                    slice[idx] = 0;
+                    continue;
+                }
+
+                let edge_cov = (0.75 - dist).clamp(0.0, 1.0);
+                let is_border = dist > -1.1;
+                let (r, g, b) = if is_border {
+                    (36.0_f32, 46.0_f32, 66.0_f32)
+                } else {
+                    let px = slice[idx];
+                    (
+                        ((px >> 16) & 0xFF) as f32,
+                        ((px >> 8) & 0xFF) as f32,
+                        (px & 0xFF) as f32,
+                    )
+                };
+
+                let a = 242.0 * edge_cov;
+                let au = (a.round() as u32).min(255);
+                let pr = ((r * a / 255.0).round() as u32).min(255);
+                let pg = ((g * a / 255.0).round() as u32).min(255);
+                let pb = ((b * a / 255.0).round() as u32).min(255);
+                slice[idx] = (au << 24) | (pr << 16) | (pg << 8) | pb;
+            }
         }
 
         commit_layered(self.widget_hwnd, hdc, w, h);
@@ -726,6 +903,7 @@ impl Drop for NativeOverlays {
             DestroyWindow(self.taskbar_hwnd);
             DestroyWindow(self.widget_hwnd);
             DeleteObject(self.font_small as _);
+            DeleteObject(self.font_label as _);
             DeleteObject(self.font_tb as _);
             DeleteObject(self.font_bold as _);
             DeleteObject(self.font_title as _);

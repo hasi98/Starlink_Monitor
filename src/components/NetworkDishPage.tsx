@@ -35,11 +35,11 @@ function formatIface(iface: string): string {
 }
 
 function signalQualityLabel(dbm?: number): { label: string; color: string } {
-  if (dbm === undefined) return { label: '--', color: 'text-slate-400' };
-  if (dbm >= -55) return { label: 'Excellent', color: 'text-emerald-400' };
-  if (dbm >= -67) return { label: 'Good', color: 'text-sky-400' };
-  if (dbm >= -75) return { label: 'Fair', color: 'text-amber-400' };
-  return { label: 'Weak', color: 'text-rose-400' };
+  if (dbm === undefined) return { label: '--', color: 'text-[#62718C]' };
+  if (dbm >= -55) return { label: 'Excellent', color: 'text-[#4EE6AA]' };
+  if (dbm >= -67) return { label: 'Good', color: 'text-[#8ED5FF]' };
+  if (dbm >= -75) return { label: 'Fair', color: 'text-[#FBBF24]' };
+  return { label: 'Weak', color: 'text-[#FB7185]' };
 }
 
 function slowWifiReason(cl: WifiClientInfo): string | null {
@@ -120,96 +120,108 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
     : [];
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-white">Network & Dish Hardware</h1>
-        <p className="text-sm text-slate-400">
-          Device diagnostics, snow melt heating, connected clients, and mesh nodes
-        </p>
+    <div className="animate-page-in space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[18px] font-semibold tracking-tight text-[#EAF0FA]">Network &amp; Dish Hardware</h1>
+          <p className="mt-0.5 text-[12px] text-[#9AA8C0]">
+            Device diagnostics, snow melt heating, connected clients, and mesh nodes
+          </p>
+        </div>
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-300">
+        <div className="rounded-xl border border-[#FB7185]/35 bg-[#FB7185]/10 px-4 py-2.5 text-[12px] text-[#FB7185]">
           {feedback}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-3 text-sm">
-          <h2 className="text-sm font-semibold text-white">Device Identity</h2>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Dish ID</span>
-            <span className="font-mono text-xs text-slate-200">{snapshot.deviceInfo.id}</span>
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+        <div className="orbital-card p-4 space-y-2.5 text-[12px]">
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+            <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Device Identity</h2>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#62718C]">
+              {snapshot.hardwareSelfTest}
+            </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Dish Model</span>
-            <span className="text-slate-200">{formatHardwareName(snapshot.deviceInfo.hardwareVersion)}</span>
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Dish ID</span>
+            <span className="font-mono text-[11px] text-[#EAF0FA]">{snapshot.deviceInfo.id}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Software Version</span>
-            <span className="font-mono text-slate-200">{snapshot.deviceInfo.softwareVersion}</span>
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Dish Model</span>
+            <span className="text-[#EAF0FA]">{formatHardwareName(snapshot.deviceInfo.hardwareVersion)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Boot Count</span>
-            <span className="font-mono text-slate-200">{snapshot.deviceInfo.bootcount}</span>
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Software Version</span>
+            <span className="font-mono text-[11px] text-[#EAF0FA]">{snapshot.deviceInfo.softwareVersion}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Ethernet Link</span>
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Boot Count</span>
+            <span className="font-mono tabular-nums text-[#EAF0FA]">{snapshot.deviceInfo.bootcount}</span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Ethernet Link</span>
             <span
-              className={`font-mono ${
+              className={`font-mono tabular-nums ${
                 snapshot.ethSpeedMbps > 0 && snapshot.ethSpeedMbps < 1000
-                  ? 'text-amber-300'
-                  : 'text-emerald-300'
+                  ? 'text-[#FBBF24]'
+                  : 'text-[#4EE6AA]'
               }`}
             >
               {snapshot.ethSpeedMbps} Mbps
               {snapshot.ethSpeedMbps > 0 && snapshot.ethSpeedMbps < 1000 ? ' (Slow Cable)' : ''}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Power Consumption</span>
-            <span className="font-mono text-amber-300">
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Power Consumption</span>
+            <span className="font-mono tabular-nums text-[#FBBF24]">
               {snapshot.powerWatts > 0 ? `${snapshot.powerWatts.toFixed(1)} W` : '-- W'}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Hardware Self-Test</span>
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Hardware Self-Test</span>
             <span
               className={`font-mono ${
-                snapshot.hardwareSelfTest === 'PASSED' ? 'text-emerald-300' : 'text-slate-300'
+                snapshot.hardwareSelfTest === 'PASSED' ? 'text-[#4EE6AA]' : 'text-[#EAF0FA]'
               }`}
             >
               {snapshot.hardwareSelfTest}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Class of Service</span>
-            <span className="font-mono text-slate-200">{snapshot.classOfService}</span>
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Class of Service</span>
+            <span className="font-mono text-[#EAF0FA]">{snapshot.classOfService}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Connected Routers</span>
-            <span className="font-mono text-xs text-slate-200">
+          <div className="flex justify-between gap-3">
+            <span className="text-[#9AA8C0]">Connected Routers</span>
+            <span className="font-mono text-[11px] text-[#EAF0FA]">
               {snapshot.connectedRouters.length > 0 ? snapshot.connectedRouters.join(', ') : 'None'}
             </span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-          <h2 className="mb-3 text-sm font-semibold text-white">Subsystem Readiness</h2>
-          <div className="space-y-2.5">
+        <div className="orbital-card p-4">
+          <div className="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-2">
+            <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Subsystem Readiness</h2>
+            <span className="font-mono text-[10px] text-[#62718C]">
+              {readyItems.filter((i) => i.ok).length}/{readyItems.length} NOMINAL
+            </span>
+          </div>
+          <div className="space-y-2">
             {readyItems.map((item) => (
               <div
                 key={item.key}
-                className="flex items-center justify-between rounded-xl bg-slate-900/60 px-3 py-2 text-sm"
+                className="flex items-center justify-between rounded-[10px] border border-white/[0.06] bg-[#0A0F18] px-3 py-2 text-[12px]"
               >
-                <span className="text-slate-300">{item.label}</span>
+                <span className="text-[#9AA8C0]">{item.label}</span>
                 {item.ok ? (
-                  <span className="flex items-center gap-1 text-xs font-medium text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4" /> Ready
+                  <span className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#4EE6AA]">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Ready
                   </span>
                 ) : (
-                  <span className="flex items-center gap-1 text-xs font-medium text-rose-400">
-                    <XCircle className="h-4 w-4" /> Not Ready
+                  <span className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#FB7185]">
+                    <XCircle className="h-3.5 w-3.5" /> Not Ready
                   </span>
                 )}
               </div>
@@ -219,23 +231,23 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
       </div>
 
       {/* Snow Melt & Dish Controls */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Snowflake className="h-4 w-4 text-sky-400" />
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+        <div className="orbital-card p-4">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#EAF0FA]">
+            <Snowflake className="h-4 w-4 text-[#8ED5FF]" />
             <span>Snow Melt Mode</span>
           </div>
-          <p className="mt-1 text-xs text-slate-400">Controls dish heater power consumption</p>
-          <div className="mt-4 grid grid-cols-3 gap-2">
+          <p className="mt-1 text-[11px] text-[#62718C]">Controls dish heater power consumption</p>
+          <div className="mt-3.5 grid grid-cols-3 gap-2">
             {(['AUTO', 'ALWAYS_ON', 'ALWAYS_OFF'] as SnowMeltMode[]).map((mode) => (
               <button
                 key={mode}
                 disabled={busy}
                 onClick={() => void runAction({ type: 'setSnowMelt', mode })}
-                className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                className={`rounded-[10px] border px-3 py-2 text-[12px] font-semibold transition ${
                   snapshot.snowMeltMode === mode
-                    ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
-                    : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200'
+                    ? 'border-[#8ED5FF]/40 bg-[#8ED5FF]/15 text-[#8ED5FF]'
+                    : 'border-white/[0.06] bg-[#0A0F18] text-[#9AA8C0] hover:border-white/[0.14] hover:text-[#EAF0FA]'
                 }`}
               >
                 {mode === 'AUTO' ? 'Automatic' : mode === 'ALWAYS_ON' ? 'Pre-Heat' : 'Off'}
@@ -244,31 +256,31 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-          <h2 className="text-sm font-semibold text-white">Dish Actions</h2>
-          <p className="mt-1 text-xs text-slate-400">Remote power and stow controls</p>
-          <div className="mt-4 flex flex-wrap gap-3">
+        <div className="orbital-card p-4">
+          <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Dish Actions</h2>
+          <p className="mt-1 text-[11px] text-[#62718C]">Remote power and stow controls</p>
+          <div className="mt-3.5 flex flex-wrap gap-2.5">
             <button
               disabled={busy}
               onClick={() => setConfirmAction('stow')}
-              className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+              className="flex items-center gap-2 rounded-[10px] border border-white/[0.10] bg-[#162033] px-3.5 py-2 text-[12px] font-semibold text-[#EAF0FA] transition hover:border-white/[0.2] hover:bg-[#1E2B44]"
             >
-              <Power className="h-4 w-4 text-sky-400" />
+              <Power className="h-3.5 w-3.5 text-[#8ED5FF]" />
               {isStowed ? 'Unstow Dish' : 'Stow Dish'}
             </button>
 
             <button
               disabled={busy}
               onClick={() => setConfirmAction('reboot')}
-              className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+              className="flex items-center gap-2 rounded-[10px] border border-[#FB7185]/35 bg-[#FB7185]/10 px-3.5 py-2 text-[12px] font-semibold text-[#FB7185] transition hover:bg-[#FB7185]/20"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-3.5 w-3.5" />
               Reboot Starlink
             </button>
           </div>
 
           {confirmAction && (
-            <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+            <div className="mt-3.5 rounded-[10px] border border-[#FBBF24]/35 bg-[#FBBF24]/10 p-3 text-[12px] text-[#FDE68A]">
               <p className="font-medium">
                 {confirmAction === 'reboot'
                   ? 'Rebooting will disconnect Starlink for 1–2 minutes. Continue?'
@@ -284,13 +296,13 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                       confirmAction === 'reboot' ? { type: 'reboot' } : { type: 'stow', stow: !isStowed }
                     )
                   }
-                  className="rounded-lg bg-amber-500 px-3 py-1 font-semibold text-slate-950 hover:bg-amber-400"
+                  className="rounded-lg bg-[#FBBF24] px-3 py-1 text-[11px] font-semibold text-[#070B12] hover:bg-[#FCD34D]"
                 >
                   Confirm
                 </button>
                 <button
                   onClick={() => setConfirmAction(null)}
-                  className="rounded-lg bg-slate-800 px-3 py-1 text-slate-300 hover:bg-slate-700"
+                  className="rounded-lg border border-white/[0.08] bg-[#0A0F18] px-3 py-1 text-[11px] text-[#9AA8C0] hover:text-[#EAF0FA]"
                 >
                   Cancel
                 </button>
@@ -302,23 +314,23 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
 
       {/* Router & Connected Devices / Mesh Nodes */}
       {snapshot.router && (
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+        <div className="orbital-card p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-white">Starlink Router & Network</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Starlink Router &amp; Network</h2>
+              <p className="font-mono text-[11px] text-[#62718C]">
                 {snapshot.router.hardwareVersion} • {snapshot.router.softwareVersion}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-0.5">
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <div className="inline-flex rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-0.5">
                 <button
                   onClick={() => {
                     setNetTab('clients');
                     setSelectedMac(null);
                   }}
                   className={`rounded-lg px-3 py-1 font-semibold transition ${
-                    netTab === 'clients' ? 'bg-sky-500/15 text-sky-300' : 'text-slate-400 hover:text-slate-200'
+                    netTab === 'clients' ? 'bg-[#162033] text-[#8ED5FF]' : 'text-[#9AA8C0] hover:text-[#EAF0FA]'
                   }`}
                 >
                   Connected ({clients.length})
@@ -329,20 +341,20 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                     setSelectedMac(null);
                   }}
                   className={`rounded-lg px-3 py-1 font-semibold transition ${
-                    netTab === 'nodes' ? 'bg-sky-500/15 text-sky-300' : 'text-slate-400 hover:text-slate-200'
+                    netTab === 'nodes' ? 'bg-[#162033] text-[#8ED5FF]' : 'text-[#9AA8C0] hover:text-[#EAF0FA]'
                   }`}
                 >
                   Nodes ({meshNodes.length})
                 </button>
               </div>
               {snapshot.router.publicIpv4 && (
-                <span className="rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-slate-300">
-                  Public: {snapshot.router.publicIpv4}
+                <span className="rounded-lg border border-white/[0.06] bg-[#0A0F18] px-2.5 py-1 font-mono text-[#9AA8C0]">
+                  Public: <span className="text-[#EAF0FA]">{snapshot.router.publicIpv4}</span>
                 </span>
               )}
               {snapshot.router.wanIpv4 && (
-                <span className="rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-slate-300">
-                  WAN: {snapshot.router.wanIpv4}
+                <span className="rounded-lg border border-white/[0.06] bg-[#0A0F18] px-2.5 py-1 font-mono text-[#9AA8C0]">
+                  WAN: <span className="text-[#EAF0FA]">{snapshot.router.wanIpv4}</span>
                 </span>
               )}
             </div>
@@ -353,51 +365,51 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
               {meshNodes.map((node) => (
                 <div
                   key={node.deviceId}
-                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/60 p-3.5"
+                  className="flex items-center justify-between rounded-[12px] border border-white/[0.06] bg-[#0A0F18] p-3.5"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/10 text-sky-400">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#8ED5FF]/20 bg-[#8ED5FF]/10 text-[#8ED5FF]">
                       <RouterIcon className="h-4 w-4" />
                     </div>
                     <div>
-                      <div className="text-sm font-semibold text-white">{node.displayName}</div>
-                      <div className="font-mono text-[11px] text-slate-400">
+                      <div className="text-[13px] font-semibold text-[#EAF0FA]">{node.displayName}</div>
+                      <div className="font-mono text-[11px] text-[#62718C]">
                         {node.hardwareVersion || 'Starlink Router'} • {node.role}
                       </div>
                     </div>
                   </div>
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  <span className="rounded-full border border-[#4EE6AA]/25 bg-[#4EE6AA]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#4EE6AA]">
                     {node.lastSeen}
                   </span>
                 </div>
               ))}
             </div>
           ) : selectedClient ? (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div className="space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
                 <button
                   onClick={() => setSelectedMac(null)}
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                  className="flex items-center gap-1.5 rounded-[8px] border border-white/[0.08] bg-[#162033] px-3 py-1.5 text-[11px] font-medium text-[#EAF0FA] hover:border-white/[0.16]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   All Devices
                 </button>
                 <div className="text-right">
-                  <div className="text-sm font-bold text-white">{selectedClient.name}</div>
-                  <div className="font-mono text-[11px] text-slate-400">
+                  <div className="text-[14px] font-semibold text-[#EAF0FA]">{selectedClient.name}</div>
+                  <div className="font-mono text-[11px] text-[#62718C]">
                     {lookupMacVendor(selectedClient.macAddress)}
                     {selectedClient.clientId ? ` • ID ${selectedClient.clientId}` : ''}
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-                <div className="rounded-xl bg-slate-900/70 p-3">
-                  <div className="text-slate-400">Connection</div>
-                  <div className="mt-1 font-semibold text-sky-300">{formatIface(selectedClient.iface)}</div>
+              <div className="grid grid-cols-2 gap-3 text-[12px] sm:grid-cols-4">
+                <div className="rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[#62718C]">Connection</div>
+                  <div className="mt-1 font-semibold text-[#8ED5FF]">{formatIface(selectedClient.iface)}</div>
                 </div>
-                <div className="rounded-xl bg-slate-900/70 p-3">
-                  <div className="text-slate-400">Signal / SNR</div>
+                <div className="rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[#62718C]">Signal / SNR</div>
                   <div className={`mt-1 font-mono font-semibold ${signalQualityLabel(selectedClient.signalStrength).color}`}>
                     {selectedClient.signalStrength !== undefined
                       ? `${selectedClient.signalStrength} dBm · ${signalQualityLabel(selectedClient.signalStrength).label}`
@@ -407,44 +419,44 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                       : ''}
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-900/70 p-3">
-                  <div className="text-slate-400">Channel Width</div>
-                  <div className="mt-1 font-mono font-semibold text-slate-200">
+                <div className="rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[#62718C]">Channel Width</div>
+                  <div className="mt-1 font-mono font-semibold text-[#EAF0FA]">
                     {selectedClient.channelWidthMhz ? `${selectedClient.channelWidthMhz} MHz` : '--'}
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-900/70 p-3">
-                  <div className="text-slate-400">Connected Time</div>
-                  <div className="mt-1 font-mono font-semibold text-slate-200">
+                <div className="rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[#62718C]">Connected Time</div>
+                  <div className="mt-1 font-mono font-semibold text-[#EAF0FA]">
                     {selectedClient.associatedTimeS ? formatUptime(selectedClient.associatedTimeS) : '--'}
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-xs sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-3 text-[11px] sm:grid-cols-4">
                 <div>
-                  <span className="text-slate-400">IP Address: </span>
-                  <span className="font-mono text-slate-200">{selectedClient.ipAddress || '--'}</span>
+                  <span className="text-[#62718C]">IP Address: </span>
+                  <span className="font-mono text-[#EAF0FA]">{selectedClient.ipAddress || '--'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400">MAC: </span>
-                  <span className="font-mono text-slate-200">{selectedClient.macAddress}</span>
+                  <span className="text-[#62718C]">MAC: </span>
+                  <span className="font-mono text-[#EAF0FA]">{selectedClient.macAddress}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400">Total Rx: </span>
-                  <span className="font-mono text-sky-300">{formatBytes(selectedClient.rxBytes ?? 0)}</span>
+                  <span className="text-[#62718C]">Total Rx: </span>
+                  <span className="font-mono text-[#8ED5FF]">{formatBytes(selectedClient.rxBytes ?? 0)}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400">Total Tx: </span>
-                  <span className="font-mono text-violet-300">{formatBytes(selectedClient.txBytes ?? 0)}</span>
+                  <span className="text-[#62718C]">Total Tx: </span>
+                  <span className="font-mono text-[#CEBDFF]">{formatBytes(selectedClient.txBytes ?? 0)}</span>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
+              <div className="rounded-[12px] border border-white/[0.06] bg-[#0A0F18] p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-semibold text-white">Live Device Throughput</div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-[12px] font-semibold text-[#EAF0FA]">Live Device Throughput</div>
+                    <div className="font-mono text-[11px] text-[#62718C]">
                       {(() => {
                         const dl = formatSpeed(selectedClient.rxBps ?? 0);
                         const ul = formatSpeed(selectedClient.txBps ?? 0);
@@ -452,13 +464,13 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                       })()}
                     </div>
                   </div>
-                  <div className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
+                  <div className="inline-flex rounded-[8px] border border-white/[0.06] bg-[#0F1623] p-0.5 text-[11px]">
                     {([15, 60, 360] as const).map((m) => (
                       <button
                         key={m}
                         onClick={() => setRangeMins(m)}
-                        className={`rounded-md px-2 py-0.5 font-medium ${
-                          rangeMins === m ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400'
+                        className={`rounded-md px-2 py-0.5 font-mono font-medium transition ${
+                          rangeMins === m ? 'bg-[#162033] text-[#8ED5FF]' : 'text-[#9AA8C0] hover:text-[#EAF0FA]'
                         }`}
                       >
                         {m < 60 ? `${m}M` : `${m / 60}H`}
@@ -469,15 +481,15 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                 <LiveChart
                   data={selectedSamples.map((s) => s.rxBps / 1_000_000)}
                   secondaryData={selectedSamples.map((s) => s.txBps / 1_000_000)}
-                  color="#38bdf8"
-                  secondaryColor="#a855f7"
+                  color="#38BDF8"
+                  secondaryColor="#CEBDFF"
                   height={130}
                   unit="Mbps"
                 />
               </div>
             </div>
           ) : clients.length === 0 ? (
-            <p className="text-sm text-slate-400">No connected clients reported.</p>
+            <p className="text-[12px] text-[#62718C]">No connected clients reported.</p>
           ) : (
             <div className="space-y-2">
               {clients.map((cl, idx) => {
@@ -488,25 +500,25 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                   <button
                     key={`${cl.macAddress}-${idx}`}
                     onClick={() => setSelectedMac(cl.macAddress)}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-slate-900/50 px-3.5 py-2.5 text-left transition hover:border-sky-500/40 hover:bg-slate-900"
+                    className="flex w-full items-center justify-between gap-3 rounded-[10px] border border-white/[0.06] bg-[#0A0F18] px-3.5 py-2.5 text-left transition hover:border-white/[0.14] hover:bg-[#131C2D]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-300">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-white/[0.06] bg-[#162033] text-[#9AA8C0]">
                         {cl.iface === 'ETH' ? <Cpu className="h-4 w-4" /> : cl.iface.includes('5') ? <Laptop className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-xs font-semibold text-white">{cl.name}</span>
+                          <span className="truncate text-[12px] font-semibold text-[#EAF0FA]">{cl.name}</span>
                           {slowReason && (
                             <span
                               title={slowReason}
-                              className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300"
+                              className="shrink-0 rounded-full border border-[#FBBF24]/35 bg-[#FBBF24]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FBBF24]"
                             >
                               Slow Wi-Fi
                             </span>
                           )}
                         </div>
-                        <div className="truncate font-mono text-[11px] text-slate-400">
+                        <div className="truncate font-mono text-[11px] text-[#62718C]">
                           {vendor} • {cl.ipAddress || cl.macAddress}
                         </div>
                       </div>
@@ -515,7 +527,7 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                       {(cl.rxBps ?? 0) > 1000 && (() => {
                         const spd = formatSpeed(cl.rxBps ?? 0);
                         return (
-                          <span className="hidden font-mono text-[11px] text-sky-300 sm:inline">
+                          <span className="hidden font-mono text-[11px] text-[#8ED5FF] sm:inline">
                             ↓ {spd.value} {spd.unit}
                           </span>
                         );
@@ -525,7 +537,7 @@ export const NetworkDishPage: React.FC<NetworkDishPageProps> = ({ snapshot, onAc
                           {cl.signalStrength} dBm
                         </span>
                       )}
-                      <span className="rounded-md border border-slate-700 bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-slate-200">
+                      <span className="rounded-md border border-white/[0.08] bg-[#162033] px-2 py-0.5 font-mono text-[10px] text-[#EAF0FA]">
                         {formatIface(cl.iface)}
                       </span>
                     </div>

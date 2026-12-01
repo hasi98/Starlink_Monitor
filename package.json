@@ -1,6 +1,6 @@
 {
   "name": "starlink-monitor",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Lightweight Rust + Edge WebView2 desktop monitor for Starlink with live gRPC telemetry, taskbar readout, gaming latency suite, and speed tests.",
   "author": "Hasith",
   "license": "MIT",

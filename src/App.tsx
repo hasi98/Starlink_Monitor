@@ -21,9 +21,12 @@ export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
 
+  const [appVersion, setAppVersion] = useState('1.2.0');
+
   useEffect(() => {
     void window.starlinkAPI.getSnapshot().then(setSnapshot);
     void window.starlinkAPI.getSettings().then(setSettings);
+    void window.starlinkAPI.getAppVersion?.().then((v) => v && setAppVersion(v)).catch(() => {});
     const unsubTelemetry = window.starlinkAPI.onTelemetry((next) => {
       setSnapshot(next);
     });
@@ -38,7 +41,7 @@ export const App: React.FC = () => {
 
   if (!snapshot || !settings) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#050811] text-sm text-slate-400">
+      <div className="flex h-full w-full items-center justify-center bg-[#070B12] font-mono text-xs text-[#9AA8C0]">
         Connecting to Starlink telemetry...
       </div>
     );
@@ -67,45 +70,47 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#050811] text-slate-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#070B12] text-[#EAF0FA]">
       <TitleBar
         snapshot={snapshot}
         settings={settings}
         onToggleWidget={() => void handleToggleWidget()}
       />
 
-      <div className="flex min-h-0 flex-1">
-        <Sidebar active={activeTab} onSelect={setActiveTab} snapshot={snapshot} />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <Sidebar active={activeTab} onSelect={setActiveTab} snapshot={snapshot} version={appVersion} />
 
-        <main key={activeTab} className="animate-page-in flex-1 overflow-y-auto p-6">
-          {activeTab === 'overview' && (
-            <OverviewPage snapshot={snapshot} onNavigate={(tab) => setActiveTab(tab)} />
-          )}
-          {activeTab === 'speedtest' && <SpeedTestPage />}
-          {activeTab === 'gaming' && (
-            <GamingPage snapshot={snapshot} settings={settings} onUpdateSettings={handleUpdateSettings} />
-          )}
-          {activeTab === 'usage' && (
-            <DataEnergyPage snapshot={snapshot} settings={settings} onUpdateSettings={handleUpdateSettings} />
-          )}
-          {activeTab === 'statistics' && <StatisticsPage snapshot={snapshot} />}
-          {activeTab === 'obstructions' && (
-            <ObstructionsPage snapshot={snapshot} onAction={(a) => void handleDishAction(a)} />
-          )}
-          {activeTab === 'alignment' && (
-            <AlignmentPage snapshot={snapshot} onOpenSkyView={() => setActiveTab('obstructions')} />
-          )}
-          {activeTab === 'dish' && (
-            <NetworkDishPage snapshot={snapshot} onAction={handleDishAction} />
-          )}
-          {activeTab === 'settings' && (
-            <SettingsPage
-              settings={settings}
-              snapshot={snapshot}
-              onUpdate={handleUpdateSettings}
-              onAction={handleDishAction}
-            />
-          )}
+        <main className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div key={activeTab} className="animate-page-in">
+            {activeTab === 'overview' && (
+              <OverviewPage snapshot={snapshot} onNavigate={(tab) => setActiveTab(tab)} />
+            )}
+            {activeTab === 'speedtest' && <SpeedTestPage />}
+            {activeTab === 'gaming' && (
+              <GamingPage snapshot={snapshot} settings={settings} onUpdateSettings={handleUpdateSettings} />
+            )}
+            {activeTab === 'usage' && (
+              <DataEnergyPage snapshot={snapshot} settings={settings} onUpdateSettings={handleUpdateSettings} />
+            )}
+            {activeTab === 'statistics' && <StatisticsPage snapshot={snapshot} />}
+            {activeTab === 'obstructions' && (
+              <ObstructionsPage snapshot={snapshot} onAction={(a) => void handleDishAction(a)} />
+            )}
+            {activeTab === 'alignment' && (
+              <AlignmentPage snapshot={snapshot} onOpenSkyView={() => setActiveTab('obstructions')} />
+            )}
+            {activeTab === 'dish' && (
+              <NetworkDishPage snapshot={snapshot} onAction={handleDishAction} />
+            )}
+            {activeTab === 'settings' && (
+              <SettingsPage
+                settings={settings}
+                snapshot={snapshot}
+                onUpdate={handleUpdateSettings}
+                onAction={handleDishAction}
+              />
+            )}
+          </div>
         </main>
       </div>
     </div>

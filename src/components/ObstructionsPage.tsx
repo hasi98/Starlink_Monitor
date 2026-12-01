@@ -286,141 +286,142 @@ export const ObstructionsPage: React.FC<ObstructionsPageProps> = ({ snapshot, on
   const obsPct = (snapshot.obstruction.fractionObstructed * 100).toFixed(2);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white">Sky Obstruction Map & Satellites</h1>
-          <p className="text-sm text-slate-400">
-            Live {map ? `${map.numRows}×${map.numCols}` : 'radial'} satellite visibility dome
+          <h1 className="text-xl font-semibold tracking-tight text-[#EAF0FA]">
+            Sky Obstruction Map &amp; Satellites
+          </h1>
+          <p className="text-xs text-[#9AA8C0]">
+            Live {map ? `${map.numRows}×${map.numCols}` : 'radial'} WebGL satellite visibility dome
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => onAction({ type: 'clearObstructionMap' })}
-            className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Reset Map
-          </button>
-        </div>
+        <button
+          onClick={() => onAction({ type: 'clearObstructionMap' })}
+          className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-[#0F1623] px-3.5 py-2 font-mono text-xs text-[#EAF0FA] transition hover:border-white/[0.14] hover:bg-[#162033]"
+        >
+          <RefreshCw className="h-3.5 w-3.5 text-[#8ED5FF]" />
+          Reset Map
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="relative h-[480px] overflow-hidden rounded-2xl border border-slate-800/80 bg-black lg:col-span-8">
-            <canvas
-              ref={webglCanvasRef}
-              className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
-            />
-            <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-black/60 px-2.5 py-1 font-mono text-[11px] text-slate-300 backdrop-blur-sm">
-              Drag to orbit • Scroll to zoom • {observer.label}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div className="relative h-[500px] overflow-hidden rounded-[14px] border border-white/[0.06] bg-black lg:col-span-8">
+          <canvas
+            ref={webglCanvasRef}
+            className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
+          />
+          <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-white/[0.06] bg-[#0A0F18]/80 px-2.5 py-1 font-mono text-[11px] text-[#9AA8C0] backdrop-blur-md">
+            Drag to orbit · Scroll to zoom · {observer.label}
+          </div>
+          <div className="absolute top-3 right-3 flex items-center gap-1.5">
+            <button
+              onClick={() => {
+                if (scene) setDomeVisible(scene.toggleDome());
+              }}
+              title="Toggle Dome"
+              className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0F1623]/85 px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#EAF0FA] backdrop-blur-md hover:bg-[#162033]"
+            >
+              {domeVisible ? <Eye className="h-3.5 w-3.5 text-[#8ED5FF]" /> : <EyeOff className="h-3.5 w-3.5 text-[#62718C]" />}
+              Dome
+            </button>
+            <button
+              onClick={() => scene?.resetView()}
+              title="Reset Camera"
+              className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0F1623]/85 px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#EAF0FA] backdrop-blur-md hover:bg-[#162033]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-3 lg:col-span-4">
+          <div className="orbital-card space-y-3 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#EAF0FA]">
+              <Satellite className="h-4 w-4 text-[#8ED5FF]" />
+              <span>Observer Location</span>
             </div>
-            <div className="absolute top-3 right-3 flex items-center gap-1.5">
+            <p className="text-xs text-[#9AA8C0]">
+              Propagates live SpaceX Starlink satellites overhead ({observer.label}).
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={locInput}
+                onChange={(e) => setLocInput(e.target.value)}
+                className="orbital-input flex-1 px-3 py-1.5 text-xs"
+                placeholder="lat, lon"
+              />
               <button
-                onClick={() => {
-                  if (scene) setDomeVisible(scene.toggleDome());
-                }}
-                title="Toggle Dome"
-                className="flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-sm hover:bg-slate-800"
+                onClick={applyManualLocation}
+                className="rounded-lg bg-[#8ED5FF] px-3 py-1.5 text-xs font-semibold text-[#00354A] transition hover:bg-[#C4E7FF]"
               >
-                {domeVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                Dome
+                Save
               </button>
-              <button
-                onClick={() => scene?.resetView()}
-                title="Reset Camera"
-                className="flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 backdrop-blur-sm hover:bg-slate-800"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </button>
+            </div>
+            <button
+              onClick={() => void approxFromIp()}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/[0.06] bg-[#162033] px-3 py-2 font-mono text-xs text-[#EAF0FA] transition hover:border-white/[0.14]"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#8ED5FF]" />
+              Approximate from Dish / IP
+            </button>
+            {satError && <p className="font-mono text-[11px] text-[#FB7185]">{satError}</p>}
+          </div>
+
+          <div className="orbital-card space-y-2.5 p-4 text-xs">
+            <div className="font-semibold text-[#EAF0FA]">Scene Controls &amp; Legend</div>
+            <label className="flex cursor-pointer items-center justify-between text-[#9AA8C0]">
+              <span>Show Live Satellites</span>
+              <input
+                type="checkbox"
+                checked={showSats}
+                onChange={(e) => setShowSats(e.target.checked)}
+                className="h-3.5 w-3.5 accent-[#38BDF8]"
+              />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between text-[#9AA8C0]">
+              <span>Trim Unmapped Base</span>
+              <input
+                type="checkbox"
+                checked={trimUnmapped}
+                onChange={(e) => setTrimUnmapped(e.target.checked)}
+                className="h-3.5 w-3.5 accent-[#38BDF8]"
+              />
+            </label>
+            <div className="space-y-2 border-t border-white/[0.06] pt-2.5 font-mono text-[11px]">
+              <div className="flex items-center gap-2 text-[#9AA8C0]">
+                <span className="h-2.5 w-2.5 rounded-full bg-white" /> Clear View
+              </div>
+              <div className="flex items-center gap-2 text-[#9AA8C0]">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FB7185]" /> Obstructed
+              </div>
+              <div className="flex items-center gap-2 text-[#9AA8C0]">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#62718C]" /> Unmapped
+              </div>
+              <div className="flex items-center gap-2 text-[#9AA8C0]">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#8ED5FF]" /> Serving Satellite &amp; Beam
+              </div>
             </div>
           </div>
 
-          <div className="space-y-4 lg:col-span-4">
-            <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Satellite className="h-4 w-4 text-sky-400" />
-                <span>Observer Location</span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Propagates live SpaceX Starlink satellites overhead ({observer.label}).
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={locInput}
-                  onChange={(e) => setLocInput(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-white outline-none focus:border-sky-500"
-                  placeholder="lat, lon"
-                />
-                <button
-                  onClick={applyManualLocation}
-                  className="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
-                >
-                  Save
-                </button>
-              </div>
-              <button
-                onClick={() => void approxFromIp()}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
-              >
-                <MapPin className="h-3.5 w-3.5 text-sky-400" />
-                Approximate from Dish / IP
-              </button>
-              {satError && <p className="text-[11px] text-rose-400">{satError}</p>}
+          <div className="orbital-card space-y-2 p-4 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[#9AA8C0]">Fraction Obstructed</span>
+              <span className="font-mono text-base font-semibold text-[#4EE6AA]">{obsPct}%</span>
             </div>
-
-            <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-3 text-xs">
-              <div className="font-semibold text-white">Scene Controls & Legend</div>
-              <label className="flex cursor-pointer items-center justify-between text-slate-300">
-                <span>Show Live Satellites</span>
-                <input
-                  type="checkbox"
-                  checked={showSats}
-                  onChange={(e) => setShowSats(e.target.checked)}
-                  className="h-3.5 w-3.5 accent-sky-500"
-                />
-              </label>
-              <label className="flex cursor-pointer items-center justify-between text-slate-300">
-                <span>Trim Unmapped Base</span>
-                <input
-                  type="checkbox"
-                  checked={trimUnmapped}
-                  onChange={(e) => setTrimUnmapped(e.target.checked)}
-                  className="h-3.5 w-3.5 accent-sky-500"
-                />
-              </label>
-              <div className="border-t border-slate-800 pt-2.5 space-y-2">
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white" /> Clear View
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Obstructed
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-500" /> Unmapped
-                </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-sky-400" /> Serving Satellite &amp; Beam
-                </div>
-              </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#9AA8C0]">Observation Window</span>
+              <span className="font-mono text-[#EAF0FA]">{formatUptime(snapshot.obstruction.validSeconds)}</span>
             </div>
-            <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Fraction Obstructed</span>
-                <span className="font-mono text-base font-bold text-white">{obsPct}%</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Observation Window</span>
-                <span className="font-mono text-slate-200">{formatUptime(snapshot.obstruction.validSeconds)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Valid Sky Patches</span>
-                <span className="font-mono text-slate-200">{snapshot.obstruction.patchesValid.toLocaleString()}</span>
-              </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#9AA8C0]">Valid Sky Patches</span>
+              <span className="font-mono text-[#EAF0FA]">{snapshot.obstruction.patchesValid.toLocaleString()}</span>
             </div>
           </div>
         </div>
+      </div>
     </div>
   );
 };

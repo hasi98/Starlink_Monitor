@@ -380,6 +380,7 @@ fn main() -> wry::Result<()> {
                 if ov_events.open_dashboard {
                     let _ = popover_webview.set_visible(false);
                     popover_window.set_visible(false);
+                    window.set_minimized(false);
                     window.set_visible(true);
                     let _ = webview.set_visible(true);
                     window.set_focus();
@@ -393,6 +394,7 @@ fn main() -> wry::Result<()> {
                 for act in tray.poll_actions() {
                     match act {
                         TrayAction::OpenDashboard => {
+                            window.set_minimized(false);
                             window.set_visible(true);
                             let _ = webview.set_visible(true);
                             window.set_focus();
@@ -779,6 +781,7 @@ fn main() -> wry::Result<()> {
                         "openMainWindow" => {
                             let _ = popover_webview.set_visible(false);
                             popover_window.set_visible(false);
+                            window.set_minimized(false);
                             window.set_visible(true);
                             let _ = webview.set_visible(true);
                             window.set_focus();
@@ -802,7 +805,7 @@ fn main() -> wry::Result<()> {
                             reply(true, serde_json::Value::Null);
                         }
                         "getAppVersion" => {
-                            reply(true, serde_json::json!("1.0.0"));
+                            reply(true, serde_json::json!(env!("CARGO_PKG_VERSION")));
                         }
                         "resetUsage" => {
                             let scope = msg.args.as_str().unwrap_or("session").to_string();

@@ -28,12 +28,12 @@ impl ConnectionState {
 
     pub fn rgb(self) -> [u8; 3] {
         match self {
-            Self::Online => [16, 185, 129],
-            Self::Demo => [56, 189, 248],
-            Self::Searching | Self::Booting => [245, 158, 11],
-            Self::Obstructed => [249, 115, 22],
-            Self::Stowed => [148, 163, 184],
-            Self::Disconnected => [239, 68, 68],
+            Self::Online => [78, 230, 170],       // #4EE6AA
+            Self::Demo => [142, 213, 255],        // #8ED5FF
+            Self::Searching | Self::Booting => [251, 191, 36], // #FBBF24
+            Self::Obstructed => [251, 146, 60],   // #FB923C
+            Self::Stowed => [154, 168, 192],      // #9AA8C0
+            Self::Disconnected => [251, 113, 133], // #FB7185
         }
     }
 }

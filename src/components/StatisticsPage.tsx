@@ -35,67 +35,67 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
   const powerStat = summarize(power);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-white">Network Statistics</h1>
-        <p className="text-sm text-slate-400">Real-time telemetry from dish ring buffer (last ~5 minutes)</p>
+        <h1 className="text-xl font-semibold tracking-tight text-[#EAF0FA]">Network Statistics</h1>
+        <p className="text-xs text-[#9AA8C0]">Real-time telemetry from dish ring buffer (last ~5 minutes)</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Downlink Throughput (Mbps)</h2>
-            <span className="text-xs text-slate-400">
-              Avg {dlStat.avg.toFixed(1)} • Peak {dlStat.max.toFixed(1)} Mbps
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="orbital-card p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#EAF0FA]">Downlink Throughput (Mbps)</h2>
+            <span className="font-mono text-[11px] text-[#62718C]">
+              Avg {dlStat.avg.toFixed(1)} · Peak {dlStat.max.toFixed(1)} Mbps
             </span>
           </div>
-          <LiveChart data={dlMbps} color="#38bdf8" unit="Mbps" label="Down" height={160} />
+          <LiveChart data={dlMbps} color="#38BDF8" unit="Mbps" label="Down" height={165} />
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Uplink Throughput (Mbps)</h2>
-            <span className="text-xs text-slate-400">
-              Avg {ulStat.avg.toFixed(1)} • Peak {ulStat.max.toFixed(1)} Mbps
+        <div className="orbital-card p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#EAF0FA]">Uplink Throughput (Mbps)</h2>
+            <span className="font-mono text-[11px] text-[#62718C]">
+              Avg {ulStat.avg.toFixed(1)} · Peak {ulStat.max.toFixed(1)} Mbps
             </span>
           </div>
-          <LiveChart data={ulMbps} color="#a855f7" unit="Mbps" label="Up" height={160} />
+          <LiveChart data={ulMbps} color="#CEBDFF" unit="Mbps" label="Up" height={165} />
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">POP Ping Latency (ms)</h2>
-            <span className="text-xs text-slate-400">
-              Min {pingStat.min.toFixed(0)} • Avg {pingStat.avg.toFixed(0)} • Max {pingStat.max.toFixed(0)} ms
+        <div className="orbital-card p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#EAF0FA]">POP Ping Latency (ms)</h2>
+            <span className="font-mono text-[11px] text-[#62718C]">
+              Min {pingStat.min.toFixed(0)} · Avg {pingStat.avg.toFixed(0)} · Max {pingStat.max.toFixed(0)} ms
             </span>
           </div>
-          <LiveChart data={ping} color="#34d399" unit="ms" label="Ping" height={160} />
+          <LiveChart data={ping} color="#4EE6AA" unit="ms" label="Ping" height={165} />
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Ping Drop Rate (%)</h2>
-            <span className="text-xs text-slate-400">0% is ideal</span>
+        <div className="orbital-card p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#EAF0FA]">Ping Drop Rate (%)</h2>
+            <span className="font-mono text-[11px] text-[#4EE6AA]">0% is ideal</span>
           </div>
-          <LiveChart data={dropPct} color="#fb7185" unit="%" label="Drop" maxOverride={100} height={160} />
+          <LiveChart data={dropPct} color="#FB7185" unit="%" label="Drop" maxOverride={100} height={165} />
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Dish Power Consumption (Watts)</h2>
-            <span className="text-xs text-slate-400">
-              Min {powerStat.min.toFixed(1)} W • Avg {powerStat.avg.toFixed(1)} W • Peak {powerStat.max.toFixed(1)} W
+        <div className="orbital-card p-4 lg:col-span-2">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#EAF0FA]">Dish Power Consumption (Watts)</h2>
+            <span className="font-mono text-[11px] text-[#62718C]">
+              Min {powerStat.min.toFixed(1)} W · Avg {powerStat.avg.toFixed(1)} W · Peak {powerStat.max.toFixed(1)} W
             </span>
           </div>
-          <LiveChart data={power} color="#fbbf24" unit="W" label="Power" height={150} />
+          <LiveChart data={power} color="#FBBF24" unit="W" label="Power" height={155} />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
+      <div className="orbital-card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">Outage Log</h2>
+          <h2 className="text-sm font-semibold text-[#EAF0FA]">Outage Log</h2>
           <div className="flex items-center gap-2">
-            {exportNote && <span className="text-xs text-emerald-300">{exportNote}</span>}
+            {exportNote && <span className="font-mono text-xs text-[#4EE6AA]">{exportNote}</span>}
             {snapshot.history.outages.length > 0 && window.starlinkAPI.exportCsv && (
               <button
                 onClick={async () => {
@@ -109,7 +109,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
                   const res = await window.starlinkAPI.exportCsv!(`starlink-outages-${Date.now()}.csv`, rows);
                   if (res.ok) setExportNote('Saved to Downloads');
                 }}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                className="flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-[#162033] px-2.5 py-1 font-mono text-[11px] text-[#EAF0FA] transition hover:border-white/[0.14]"
               >
                 <Download className="h-3.5 w-3.5" /> Export CSV
               </button>
@@ -117,27 +117,27 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
           </div>
         </div>
         {snapshot.history.outages.length === 0 ? (
-          <p className="text-sm text-slate-400">No outages in the current window.</p>
+          <p className="text-xs text-[#62718C]">No outages in the current window.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400">
+                <tr className="border-b border-white/[0.06] font-mono text-[11px] text-[#62718C]">
                   <th className="pb-2 font-medium">Time</th>
                   <th className="pb-2 font-medium">Cause</th>
                   <th className="pb-2 font-medium">Duration</th>
                   <th className="pb-2 font-medium">Satellite Switch</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-white/[0.05]">
                 {snapshot.history.outages.map((o, idx) => (
-                  <tr key={idx} className="text-slate-300">
-                    <td className="py-2.5 font-mono text-slate-400">
+                  <tr key={idx} className="text-[#9AA8C0] transition hover:bg-[#162033]/50">
+                    <td className="py-2 font-mono text-[#62718C]">
                       {o.startTimeMs && o.startTimeMs > 0 ? new Date(o.startTimeMs).toLocaleTimeString() : '--'}
                     </td>
-                    <td className="py-2.5 font-medium text-slate-100">{formatOutageCause(o.cause)}</td>
-                    <td className="py-2.5 font-mono">{formatDurationNs(o.durationNs)}</td>
-                    <td className="py-2.5">{o.didSwitch ? 'Yes' : 'No'}</td>
+                    <td className="py-2 font-medium text-[#EAF0FA]">{formatOutageCause(o.cause)}</td>
+                    <td className="py-2 font-mono">{formatDurationNs(o.durationNs)}</td>
+                    <td className="py-2 font-mono text-[#8ED5FF]">{o.didSwitch ? 'Yes' : 'No'}</td>
                   </tr>
                 ))}
               </tbody>

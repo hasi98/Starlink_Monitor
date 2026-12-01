@@ -159,26 +159,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const pendingRebootSec = snapshot.secondsUntilSwupdateRebootPossible;
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="animate-page-in max-w-4xl space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white">Settings</h1>
-          <p className="text-sm text-slate-400">
-            Dish updates, router Wi-Fi & DNS, Windows taskbar, and app preferences
+          <h1 className="text-[18px] font-semibold tracking-tight text-[#EAF0FA]">Settings</h1>
+          <p className="mt-0.5 text-[12px] text-[#9AA8C0]">
+            Dish updates, router Wi-Fi &amp; DNS, Windows taskbar, and app preferences
           </p>
         </div>
         <button
           onClick={() => void loadConfigs()}
           disabled={loadingCfg}
-          className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+          className="flex items-center gap-1.5 rounded-[10px] border border-white/[0.08] bg-[#162033] px-3 py-1.5 text-[12px] font-medium text-[#EAF0FA] transition hover:border-white/[0.16] hover:bg-[#1E2B44] disabled:opacity-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loadingCfg ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 text-[#8ED5FF] ${loadingCfg ? 'animate-spin' : ''}`} />
           Refresh Config
         </button>
       </div>
 
       {/* Segmented Tabs */}
-      <div className="inline-flex rounded-xl border border-slate-800 bg-[#0b1120] p-1">
+      <div className="inline-flex rounded-[12px] border border-white/[0.06] bg-[#0A0F18] p-1">
         {(
           [
             { id: 'dish', label: 'Starlink Dish', Icon: Satellite },
@@ -193,10 +193,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               setFeedback(null);
               setConfirmAction(null);
             }}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            className={`flex items-center gap-2 rounded-[9px] px-4 py-1.5 text-[12px] font-semibold transition ${
               tab === id
-                ? 'bg-sky-500/15 text-sky-300 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#162033] text-[#8ED5FF]'
+                : 'text-[#9AA8C0] hover:text-[#EAF0FA]'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -207,10 +207,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
       {feedback && (
         <div
-          className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm ${
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-[12px] ${
             feedback.ok
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-              : 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+              ? 'border-[#4EE6AA]/35 bg-[#4EE6AA]/10 text-[#4EE6AA]'
+              : 'border-[#FB7185]/35 bg-[#FB7185]/10 text-[#FB7185]'
           }`}
         >
           {feedback.ok ? (
@@ -226,59 +226,61 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {tab === 'dish' && (
         <div className="space-y-4">
           {/* Software Updates */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+          <div className="orbital-card p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-sky-400" />
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#8ED5FF]/20 bg-[#8ED5FF]/10 text-[#8ED5FF]">
+                  <Clock className="h-4 w-4" />
+                </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Software Update Schedule</h2>
-                  <p className="text-xs text-slate-400">
+                  <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Software Update Schedule</h2>
+                  <p className="text-[11px] text-[#62718C]">
                     Choose preferred overnight reboot hour or defer pending updates for 3 days
                   </p>
                 </div>
               </div>
               {typeof pendingRebootSec === 'number' && pendingRebootSec >= 0 && (
-                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+                <span className="rounded-full border border-[#FBBF24]/30 bg-[#FBBF24]/15 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#FBBF24]">
                   Update reboot in {Math.ceil(pendingRebootSec / 60)}m
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-400">
+                <label className="block text-[11px] font-medium text-[#9AA8C0]">
                   Preferred Update Hour (Local Time)
                 </label>
                 <select
                   value={rebootHour}
                   onChange={(e) => setRebootHour(Number(e.target.value))}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-500"
+                  className="orbital-input mt-1.5 w-full px-3 py-2 text-[13px]"
                 >
                   {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h}>
+                    <option key={h} value={h} className="bg-[#0A0F18]">
                       {String(h).padStart(2, '0')}:00
                     </option>
                   ))}
                 </select>
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-900/60 px-3.5 py-2.5">
+              <label className="flex cursor-pointer items-center justify-between rounded-[10px] border border-white/[0.06] bg-[#0A0F18] px-3.5 py-2.5">
                 <div>
-                  <div className="text-xs font-semibold text-slate-200">Defer Updates (3 Days)</div>
-                  <div className="text-[11px] text-slate-400">Postpone automatic firmware reboots</div>
+                  <div className="text-[12px] font-semibold text-[#EAF0FA]">Defer Updates (3 Days)</div>
+                  <div className="text-[11px] text-[#62718C]">Postpone automatic firmware reboots</div>
                 </div>
                 <input
                   type="checkbox"
                   checked={deferUpdates}
                   onChange={(e) => setDeferUpdates(e.target.checked)}
-                  className="h-4 w-4 accent-sky-500"
+                  className="h-4 w-4 accent-[#38BDF8]"
                 />
               </label>
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-slate-500">
-                Firmware: <span className="font-mono text-slate-300">{snapshot.deviceInfo.softwareVersion}</span>
+            <div className="flex items-center justify-between border-t border-white/[0.06] pt-3">
+              <span className="text-[11px] text-[#62718C]">
+                Firmware: <span className="font-mono text-[#9AA8C0]">{snapshot.deviceInfo.softwareVersion}</span>
               </span>
               <button
                 disabled={busy}
@@ -288,7 +290,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     'Dish software update preferences applied.'
                   )
                 }
-                className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+                className="rounded-[10px] bg-[#8ED5FF] px-4 py-1.5 text-[12px] font-semibold text-[#070B12] transition hover:bg-[#A6DEFF] disabled:opacity-50"
               >
                 Save Update Settings
               </button>
@@ -296,11 +298,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
 
           {/* Sleep Schedule (Power Save Mode) */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+          <div className="orbital-card p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-white">Dish Sleep Schedule (Power Save)</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Dish Sleep Schedule (Power Save)</h2>
+                <p className="text-[11px] text-[#62718C]">
                   Put the Starlink dish to sleep during a daily schedule to save power
                 </p>
               </div>
@@ -308,13 +310,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 type="checkbox"
                 checked={sleepEnabled}
                 onChange={(e) => setSleepEnabled(e.target.checked)}
-                className="h-4 w-4 accent-sky-500"
+                className="h-4 w-4 accent-[#38BDF8]"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-400">Sleep Start Time (UTC)</label>
+                <label className="block text-[11px] font-medium text-[#9AA8C0]">Sleep Start Time (UTC)</label>
                 <input
                   type="time"
                   value={`${String(Math.floor(sleepStartMin / 60) % 24).padStart(2, '0')}:${String(sleepStartMin % 60).padStart(2, '0')}`}
@@ -324,18 +326,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       setSleepStartMin(hh * 60 + mm);
                     }
                   }}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-500"
+                  className="orbital-input mt-1.5 w-full px-3 py-2 text-[13px]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400">Sleep Duration</label>
+                <label className="block text-[11px] font-medium text-[#9AA8C0]">Sleep Duration</label>
                 <select
                   value={sleepDurationMin}
                   onChange={(e) => setSleepDurationMin(Number(e.target.value))}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-500"
+                  className="orbital-input mt-1.5 w-full px-3 py-2 text-[13px]"
                 >
                   {[60, 120, 180, 240, 300, 360, 420, 480, 600, 720].map((m) => (
-                    <option key={m} value={m}>
+                    <option key={m} value={m} className="bg-[#0A0F18]">
                       {m / 60} hour{m > 60 ? 's' : ''}
                     </option>
                   ))}
@@ -343,7 +345,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end border-t border-white/[0.06] pt-3">
               <button
                 disabled={busy}
                 onClick={() =>
@@ -357,7 +359,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     'Dish sleep schedule updated.'
                   )
                 }
-                className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+                className="rounded-[10px] bg-[#8ED5FF] px-4 py-1.5 text-[12px] font-semibold text-[#070B12] transition hover:bg-[#A6DEFF] disabled:opacity-50"
               >
                 Save Sleep Schedule
               </button>
@@ -365,14 +367,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
 
           {/* Snow Melt & Dish Actions */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Snowflake className="h-4 w-4 text-sky-400" />
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="orbital-card p-4">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#EAF0FA]">
+                <Snowflake className="h-4 w-4 text-[#8ED5FF]" />
                 <span>Snow Melt Mode</span>
               </div>
-              <p className="mt-1 text-xs text-slate-400">Controls dish heater power draw</p>
-              <div className="mt-4 grid grid-cols-3 gap-2">
+              <p className="mt-1 text-[11px] text-[#62718C]">Controls dish heater power draw</p>
+              <div className="mt-3.5 grid grid-cols-3 gap-2">
                 {(['AUTO', 'ALWAYS_ON', 'ALWAYS_OFF'] as SnowMeltMode[]).map((mode) => (
                   <button
                     key={mode}
@@ -380,10 +382,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     onClick={() =>
                       void runAction({ type: 'setSnowMelt', mode }, `Snow melt set to ${mode}`)
                     }
-                    className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+                    className={`rounded-[10px] border px-2 py-2 text-[12px] font-semibold transition ${
                       snapshot.snowMeltMode === mode
-                        ? 'border-sky-500/50 bg-sky-500/15 text-sky-300'
-                        : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200'
+                        ? 'border-[#8ED5FF]/40 bg-[#8ED5FF]/15 text-[#8ED5FF]'
+                        : 'border-white/[0.06] bg-[#0A0F18] text-[#9AA8C0] hover:border-white/[0.14] hover:text-[#EAF0FA]'
                     }`}
                   >
                     {mode === 'AUTO' ? 'Auto' : mode === 'ALWAYS_ON' ? 'Pre-Heat' : 'Off'}
@@ -392,22 +394,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5">
-              <h2 className="text-sm font-semibold text-white">Dish Maintenance</h2>
-              <p className="mt-1 text-xs text-slate-400">Stow or reboot the Starlink dish</p>
-              <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="orbital-card p-4">
+              <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Dish Maintenance</h2>
+              <p className="mt-1 text-[11px] text-[#62718C]">Stow or reboot the Starlink dish</p>
+              <div className="mt-3.5 flex flex-wrap gap-2.5">
                 <button
                   disabled={busy}
                   onClick={() => setConfirmAction('stow')}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                  className="flex items-center gap-1.5 rounded-[10px] border border-white/[0.10] bg-[#162033] px-3.5 py-2 text-[12px] font-semibold text-[#EAF0FA] transition hover:border-white/[0.2] hover:bg-[#1E2B44]"
                 >
-                  <Power className="h-3.5 w-3.5 text-sky-400" />
+                  <Power className="h-3.5 w-3.5 text-[#8ED5FF]" />
                   {isStowed ? 'Unstow Dish' : 'Stow Dish'}
                 </button>
                 <button
                   disabled={busy}
                   onClick={() => setConfirmAction('rebootDish')}
-                  className="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+                  className="flex items-center gap-1.5 rounded-[10px] border border-[#FB7185]/35 bg-[#FB7185]/10 px-3.5 py-2 text-[12px] font-semibold text-[#FB7185] transition hover:bg-[#FB7185]/20"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reboot Dish
@@ -417,7 +419,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
 
           {(confirmAction === 'stow' || confirmAction === 'rebootDish') && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
+            <div className="rounded-[12px] border border-[#FBBF24]/35 bg-[#FBBF24]/10 p-3.5 text-[12px] text-[#FDE68A]">
               <p className="font-medium">
                 {confirmAction === 'rebootDish'
                   ? 'Rebooting the dish will disconnect Starlink for 1–2 minutes. Continue?'
@@ -436,13 +438,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       confirmAction === 'rebootDish' ? 'Dish reboot command sent.' : 'Dish stow command sent.'
                     )
                   }
-                  className="rounded-lg bg-amber-500 px-3 py-1 font-semibold text-slate-950 hover:bg-amber-400"
+                  className="rounded-lg bg-[#FBBF24] px-3 py-1 text-[11px] font-semibold text-[#070B12] hover:bg-[#FCD34D]"
                 >
                   Confirm
                 </button>
                 <button
                   onClick={() => setConfirmAction(null)}
-                  className="rounded-lg bg-slate-800 px-3 py-1 text-slate-300 hover:bg-slate-700"
+                  className="rounded-lg border border-white/[0.08] bg-[#0A0F18] px-3 py-1 text-[11px] text-[#9AA8C0] hover:text-[#EAF0FA]"
                 >
                   Cancel
                 </button>
@@ -451,55 +453,55 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           )}
 
           {/* Endpoint & Telemetry */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-white">Dish Endpoint & Polling</h2>
+          <div className="orbital-card p-4 space-y-4">
+            <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Dish Endpoint &amp; Polling</h2>
             <div>
-              <label className="block text-xs font-medium text-slate-400">Starlink Dish gRPC Address</label>
+              <label className="block text-[11px] font-medium text-[#9AA8C0]">Starlink Dish gRPC Address</label>
               <div className="mt-1.5 flex gap-2">
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-500"
+                  className="orbital-input flex-1 px-3 py-2 text-[13px]"
                   placeholder="192.168.100.1:9200"
                 />
                 <button
                   onClick={() => void saveAddress()}
-                  className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                  className="rounded-[10px] bg-[#8ED5FF] px-4 py-2 text-[12px] font-semibold text-[#070B12] transition hover:bg-[#A6DEFF]"
                 >
                   {savedAddr ? 'Saved!' : 'Apply'}
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-400">Telemetry Refresh Interval</label>
+                <label className="block text-[11px] font-medium text-[#9AA8C0]">Telemetry Refresh Interval</label>
                 <select
                   value={settings.pollIntervalMs}
                   onChange={(e) => void onUpdate({ pollIntervalMs: Number(e.target.value) })}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-500"
+                  className="orbital-input mt-1.5 w-full px-3 py-2 text-[13px]"
                 >
-                  <option value={500}>500 ms (Ultra Fast)</option>
-                  <option value={1000}>1 second (Default)</option>
-                  <option value={2000}>2 seconds</option>
-                  <option value={5000}>5 seconds (Low Overhead)</option>
+                  <option value={500} className="bg-[#0A0F18]">500 ms (Ultra Fast)</option>
+                  <option value={1000} className="bg-[#0A0F18]">1 second (Default)</option>
+                  <option value={2000} className="bg-[#0A0F18]">2 seconds</option>
+                  <option value={5000} className="bg-[#0A0F18]">5 seconds (Low Overhead)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-400">
+                <label className="block text-[11px] font-medium text-[#9AA8C0]">
                   Scheduled Speed Test (Skipped in Match Mode)
                 </label>
                 <select
                   value={settings.autoSpeedtestHours ?? 0}
                   onChange={(e) => void onUpdate({ autoSpeedtestHours: Number(e.target.value) })}
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-500"
+                  className="orbital-input mt-1.5 w-full px-3 py-2 text-[13px]"
                 >
-                  <option value={0}>Off (Manual Only)</option>
-                  <option value={6}>Every 6 hours</option>
-                  <option value={12}>Every 12 hours</option>
-                  <option value={24}>Daily (Every 24 hours)</option>
+                  <option value={0} className="bg-[#0A0F18]">Off (Manual Only)</option>
+                  <option value={6} className="bg-[#0A0F18]">Every 6 hours</option>
+                  <option value={12} className="bg-[#0A0F18]">Every 12 hours</option>
+                  <option value={24} className="bg-[#0A0F18]">Daily (Every 24 hours)</option>
                 </select>
               </div>
             </div>
@@ -511,46 +513,48 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {tab === 'router' && (
         <div className="space-y-4">
           {/* Wi-Fi Networks */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+          <div className="orbital-card p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Wifi className="h-4 w-4 text-sky-400" />
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#8ED5FF]/20 bg-[#8ED5FF]/10 text-[#8ED5FF]">
+                  <Wifi className="h-4 w-4" />
+                </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Wi-Fi Networks</h2>
-                  <p className="text-xs text-slate-400">
-                    Manage 2.4 GHz & 5 GHz SSIDs (passwords remain encrypted on the router)
+                  <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Wi-Fi Networks</h2>
+                  <p className="text-[11px] text-[#62718C]">
+                    Manage 2.4 GHz &amp; 5 GHz SSIDs (passwords remain encrypted on the router)
                   </p>
                 </div>
               </div>
               {configs?.wifiConfig?.countryCode && (
-                <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-mono text-slate-300">
-                  Country: {configs.wifiConfig.countryCode}
+                <span className="rounded-lg border border-white/[0.06] bg-[#0A0F18] px-2.5 py-1 font-mono text-[11px] text-[#9AA8C0]">
+                  Country: <span className="text-[#EAF0FA]">{configs.wifiConfig.countryCode}</span>
                 </span>
               )}
             </div>
 
             {configs?.wifiConfig?.networks && configs.wifiConfig.networks.length > 0 ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {configs.wifiConfig.networks.flatMap((net) =>
                   net.basicServiceSets.map((bss) => {
                     const key = bss.bssid || bss.band;
                     return (
                       <div
                         key={key}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-3"
                       >
                         <div className="flex-1 min-w-[200px]">
-                          <div className="mb-1 flex items-center gap-2">
-                            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                          <div className="mb-1.5 flex items-center gap-2">
+                            <span className="rounded border border-[#8ED5FF]/25 bg-[#8ED5FF]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#8ED5FF]">
                               {bss.band.replace('RF_', '').replace('GHZ', ' GHz')}
                             </span>
-                            <span className="font-mono text-[11px] text-slate-500">{bss.ifaceName}</span>
+                            <span className="font-mono text-[11px] text-[#62718C]">{bss.ifaceName}</span>
                           </div>
                           <input
                             type="text"
                             value={ssidEdits[key] ?? bss.ssid}
                             onChange={(e) => setSsidEdits({ ...ssidEdits, [key]: e.target.value })}
-                            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white outline-none focus:border-sky-500"
+                            className="orbital-input w-full px-2.5 py-1.5 text-[13px]"
                           />
                         </div>
                         <button
@@ -564,7 +568,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                               `Updated SSID for ${bss.band}`
                             )
                           }
-                          className="rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+                          className="rounded-[10px] bg-[#8ED5FF] px-3.5 py-2 text-[12px] font-semibold text-[#070B12] transition hover:bg-[#A6DEFF] disabled:opacity-50"
                         >
                           Save SSID
                         </button>
@@ -574,17 +578,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 )}
               </div>
             ) : (
-              <p className="text-xs text-slate-400">
+              <p className="text-[12px] text-[#62718C]">
                 No Wi-Fi networks reported (router may be in Bypass Mode or unreachable).
               </p>
             )}
           </div>
 
           {/* Custom DNS */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+          <div className="orbital-card p-4 space-y-3.5">
             <div>
-              <h2 className="text-sm font-semibold text-white">Custom DNS Nameservers</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Custom DNS Nameservers</h2>
+              <p className="text-[11px] text-[#62718C]">
                 Leave empty to use Starlink&apos;s default DNS, or enter e.g. 1.1.1.1 &amp; 8.8.8.8
               </p>
             </div>
@@ -594,14 +598,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 value={dns1}
                 onChange={(e) => setDns1(e.target.value)}
                 placeholder="Primary DNS (e.g. 1.1.1.1)"
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm text-white outline-none focus:border-sky-500"
+                className="orbital-input px-3 py-2 text-[13px]"
               />
               <input
                 type="text"
                 value={dns2}
                 onChange={(e) => setDns2(e.target.value)}
                 placeholder="Secondary DNS (e.g. 8.8.8.8)"
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm text-white outline-none focus:border-sky-500"
+                className="orbital-input px-3 py-2 text-[13px]"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -612,7 +616,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   setDns2('');
                   void runAction({ type: 'setRouterDns', nameservers: [] }, 'Reset DNS to Starlink default.');
                 }}
-                className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+                className="rounded-[10px] border border-white/[0.08] bg-[#162033] px-3.5 py-1.5 text-[12px] font-semibold text-[#9AA8C0] hover:text-[#EAF0FA]"
               >
                 Use Default DNS
               </button>
@@ -624,7 +628,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     'Custom DNS applied to router.'
                   )
                 }
-                className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                className="rounded-[10px] bg-[#8ED5FF] px-4 py-1.5 text-[12px] font-semibold text-[#070B12] hover:bg-[#A6DEFF] disabled:opacity-50"
               >
                 Apply DNS
               </button>
@@ -632,71 +636,71 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
 
           {/* Router Maintenance & Bypass */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+          <div className="orbital-card p-4 space-y-3.5">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-white">Router Maintenance</h2>
-                <p className="text-xs text-slate-400">
-                  Firmware: <span className="font-mono text-slate-300">{snapshot.router?.softwareVersion || '--'}</span>
+                <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Router Maintenance</h2>
+                <p className="text-[11px] text-[#62718C]">
+                  Firmware: <span className="font-mono text-[#9AA8C0]">{snapshot.router?.softwareVersion || '--'}</span>
                 </p>
               </div>
               <button
                 disabled={busy}
                 onClick={() => setConfirmAction('bypass')}
-                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-[10px] border px-3 py-1.5 font-mono text-[11px] font-semibold transition ${
                   bypassMode
-                    ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                    : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    ? 'border-[#FBBF24]/40 bg-[#FBBF24]/15 text-[#FBBF24]'
+                    : 'border-white/[0.08] bg-[#162033] text-[#9AA8C0] hover:text-[#EAF0FA]'
                 }`}
               >
                 Bypass Mode: {bypassMode ? 'ON' : 'OFF'}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-white/[0.06] bg-[#0A0F18] p-3.5">
               <div>
-                <div className="text-xs font-semibold text-slate-200">Reboot Router</div>
-                <div className="text-[11px] text-slate-400">Wi-Fi drops for 1–2 minutes; the dish stays online</div>
+                <div className="text-[12px] font-semibold text-[#EAF0FA]">Reboot Router</div>
+                <div className="text-[11px] text-[#62718C]">Wi-Fi drops for 1–2 minutes; the dish stays online</div>
               </div>
               <button
                 disabled={busy}
                 onClick={() => setConfirmAction('rebootRouter')}
-                className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                className="rounded-[10px] border border-white/[0.08] bg-[#162033] px-3.5 py-1.5 text-[12px] font-semibold text-[#EAF0FA] hover:border-white/[0.16] hover:bg-[#1E2B44]"
               >
                 Reboot Router
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/25 bg-rose-500/5 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#FB7185]/30 bg-[#FB7185]/5 p-3.5">
               <div>
-                <div className="text-xs font-semibold text-rose-300">Factory Reset Router</div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[12px] font-semibold text-[#FB7185]">Factory Reset Router</div>
+                <div className="text-[11px] text-[#62718C]">
                   Wipes Wi-Fi name, password, DNS, and bypass mode. Cannot be undone.
                 </div>
               </div>
               <button
                 disabled={busy}
                 onClick={() => setConfirmAction('factoryResetRouter')}
-                className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/25"
+                className="rounded-[10px] border border-[#FB7185]/40 bg-[#FB7185]/15 px-3.5 py-1.5 text-[12px] font-semibold text-[#FB7185] hover:bg-[#FB7185]/25"
               >
                 Factory Reset
               </button>
             </div>
 
             {confirmAction === 'rebootRouter' && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="rounded-[10px] border border-[#FBBF24]/35 bg-[#FBBF24]/10 p-3 text-[12px] text-[#FDE68A]">
                 <p className="font-medium">Reboot the Starlink Wi-Fi router now?</p>
                 <div className="mt-2 flex gap-2">
                   <button
                     disabled={busy}
                     onClick={() => void runAction({ type: 'rebootRouter' }, 'Router rebooting...')}
-                    className="rounded-lg bg-amber-500 px-3 py-1 font-semibold text-slate-950"
+                    className="rounded-lg bg-[#FBBF24] px-3 py-1 text-[11px] font-semibold text-[#070B12]"
                   >
                     Confirm Reboot
                   </button>
                   <button
                     onClick={() => setConfirmAction(null)}
-                    className="rounded-lg bg-slate-800 px-3 py-1 text-slate-300"
+                    className="rounded-lg border border-white/[0.08] bg-[#0A0F18] px-3 py-1 text-[11px] text-[#9AA8C0]"
                   >
                     Cancel
                   </button>
@@ -705,7 +709,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             )}
 
             {confirmAction === 'bypass' && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="rounded-[10px] border border-[#FBBF24]/35 bg-[#FBBF24]/10 p-3 text-[12px] text-[#FDE68A]">
                 <p className="font-medium">
                   {bypassMode
                     ? 'Disable Bypass Mode? (Note: if already in bypass mode, a factory reset is normally required to re-enable Wi-Fi.)'
@@ -720,13 +724,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                         `Bypass mode ${!bypassMode ? 'enabled' : 'disabled'}.`
                       )
                     }
-                    className="rounded-lg bg-amber-500 px-3 py-1 font-semibold text-slate-950"
+                    className="rounded-lg bg-[#FBBF24] px-3 py-1 text-[11px] font-semibold text-[#070B12]"
                   >
                     Confirm
                   </button>
                   <button
                     onClick={() => setConfirmAction(null)}
-                    className="rounded-lg bg-slate-800 px-3 py-1 text-slate-300"
+                    className="rounded-lg border border-white/[0.08] bg-[#0A0F18] px-3 py-1 text-[11px] text-[#9AA8C0]"
                   >
                     Cancel
                   </button>
@@ -735,7 +739,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             )}
 
             {confirmAction === 'factoryResetRouter' && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs text-rose-200 space-y-2.5">
+              <div className="rounded-[10px] border border-[#FB7185]/40 bg-[#FB7185]/10 p-3.5 text-[12px] text-[#FECDD3] space-y-2.5">
                 <p className="font-semibold">
                   Type RESET to permanently wipe the router back to factory defaults:
                 </p>
@@ -745,14 +749,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     value={resetText}
                     onChange={(e) => setResetText(e.target.value)}
                     placeholder="Type RESET"
-                    className="rounded-lg border border-rose-500/40 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white outline-none"
+                    className="orbital-input border-[#FB7185]/40 px-3 py-1.5 text-[12px]"
                   />
                   <button
                     disabled={busy || resetText.trim().toUpperCase() !== 'RESET'}
                     onClick={() =>
                       void runAction({ type: 'factoryResetRouter' }, 'Router factory reset triggered.')
                     }
-                    className="rounded-lg bg-rose-500 px-3 py-1.5 font-semibold text-white disabled:opacity-40"
+                    className="rounded-lg bg-[#FB7185] px-3 py-1.5 text-[11px] font-semibold text-[#070B12] disabled:opacity-40"
                   >
                     Wipe Router
                   </button>
@@ -761,7 +765,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       setConfirmAction(null);
                       setResetText('');
                     }}
-                    className="rounded-lg bg-slate-800 px-3 py-1.5 text-slate-300"
+                    className="rounded-lg border border-white/[0.08] bg-[#0A0F18] px-3 py-1.5 text-[11px] text-[#9AA8C0]"
                   >
                     Cancel
                   </button>
@@ -775,55 +779,57 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* TAB 3: APP & TASKBAR */}
       {tab === 'app' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-white">Desktop Widget, Alerts & Startup</h2>
-            {[
-              {
-                key: 'widgetVisible' as const,
-                title: 'Show Floating Desktop Widget',
-                desc: 'Display a compact always-accessible telemetry widget on your desktop',
-              },
-              {
-                key: 'widgetAlwaysOnTop' as const,
-                title: 'Keep Widget Always on Top',
-                desc: 'Pin the floating widget above other application windows',
-              },
-              {
-                key: 'notificationsEnabled' as const,
-                title: 'Connection & Outage Notifications',
-                desc: 'Show Windows notifications when Starlink goes offline (>10s) or recovers',
-              },
-              {
-                key: 'minimizeToTray' as const,
-                title: 'Minimize to System Tray on Close',
-                desc: 'Keep monitoring in the background when closing the main window',
-              },
-              {
-                key: 'launchAtLogin' as const,
-                title: 'Launch at Windows Startup',
-                desc: 'Automatically start Starlink Monitor when you sign in',
-              },
-            ].map((item) => (
-              <label key={item.key} className="flex cursor-pointer items-center justify-between gap-4">
-                <div>
-                  <div className="text-sm font-medium text-slate-200">{item.title}</div>
-                  <div className="text-xs text-slate-400">{item.desc}</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={settings[item.key]}
-                  onChange={(e) => void onUpdate({ [item.key]: e.target.checked })}
-                  className="h-4 w-4 accent-sky-500"
-                />
-              </label>
-            ))}
+          <div className="orbital-card p-4 space-y-3.5">
+            <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Desktop Widget, Alerts &amp; Startup</h2>
+            <div className="divide-y divide-white/[0.05]">
+              {[
+                {
+                  key: 'widgetVisible' as const,
+                  title: 'Show Floating Desktop Widget',
+                  desc: 'Display a compact always-accessible telemetry widget on your desktop',
+                },
+                {
+                  key: 'widgetAlwaysOnTop' as const,
+                  title: 'Keep Widget Always on Top',
+                  desc: 'Pin the floating widget above other application windows',
+                },
+                {
+                  key: 'notificationsEnabled' as const,
+                  title: 'Connection & Outage Notifications',
+                  desc: 'Show Windows notifications when Starlink goes offline (>10s) or recovers',
+                },
+                {
+                  key: 'minimizeToTray' as const,
+                  title: 'Minimize to System Tray on Close',
+                  desc: 'Keep monitoring in the background when closing the main window',
+                },
+                {
+                  key: 'launchAtLogin' as const,
+                  title: 'Launch at Windows Startup',
+                  desc: 'Automatically start Starlink Monitor when you sign in',
+                },
+              ].map((item) => (
+                <label key={item.key} className="flex cursor-pointer items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+                  <div>
+                    <div className="text-[13px] font-medium text-[#EAF0FA]">{item.title}</div>
+                    <div className="text-[11px] text-[#62718C]">{item.desc}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings[item.key]}
+                    onChange={(e) => void onUpdate({ [item.key]: e.target.checked })}
+                    className="h-4 w-4 accent-[#38BDF8]"
+                  />
+                </label>
+              ))}
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+          <div className="orbital-card p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-white">Taskbar Live Monitor</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="text-[13px] font-semibold text-[#EAF0FA]">Taskbar Live Monitor</h2>
+                <p className="text-[11px] text-[#62718C]">
                   Show up to 2 live metrics on your Windows 10/11 taskbar (click to open Quick Popover)
                 </p>
               </div>
@@ -831,14 +837,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 type="checkbox"
                 checked={settings.taskbarEnabled}
                 onChange={(e) => void onUpdate({ taskbarEnabled: e.target.checked })}
-                className="h-4 w-4 accent-sky-500"
+                className="h-4 w-4 accent-[#38BDF8]"
               />
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-300">Choose metrics to display</span>
-                <span className="text-slate-400">{settings.taskbarMetrics.length} / 2 selected</span>
+              <div className="mb-2 flex items-center justify-between text-[11px]">
+                <span className="font-medium text-[#9AA8C0]">Choose metrics to display</span>
+                <span className="font-mono text-[#62718C]">{settings.taskbarMetrics.length} / 2 selected</span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {TASKBAR_METRIC_OPTIONS.map((opt) => {
@@ -848,10 +854,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => toggleTaskbarMetric(opt.id)}
-                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition ${
+                      className={`flex items-center justify-between rounded-[10px] border px-3 py-2 text-left text-[12px] transition ${
                         active
-                          ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
-                          : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                          ? 'border-[#8ED5FF]/45 bg-[#8ED5FF]/15 text-[#8ED5FF]'
+                          : 'border-white/[0.06] bg-[#0A0F18] text-[#9AA8C0] hover:border-white/[0.14] hover:text-[#EAF0FA]'
                       }`}
                     >
                       <span className="font-medium">{opt.label}</span>
@@ -862,10 +868,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-400">
+            <div className="rounded-[10px] border border-white/[0.06] bg-[#0A0F18] px-3 py-2 text-[11px] text-[#62718C]">
               Preview:{' '}
-              <span className="ml-1 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-100">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span className="ml-1 inline-flex items-center gap-2 rounded-full border border-white/[0.10] bg-[#0F1623] px-3 py-1 font-mono text-[11px] text-[#EAF0FA]">
+                <span className="h-2 w-2 rounded-full bg-[#4EE6AA]" />
                 {settings.taskbarMetrics
                   .map((id) => TASKBAR_METRIC_OPTIONS.find((o) => o.id === id)?.sample ?? id)
                   .join(' · ')}

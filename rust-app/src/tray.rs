@@ -1,7 +1,7 @@
 use crate::types::{format_speed, ConnectionState, StarlinkSnapshot};
 use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use std::collections::HashMap;
-use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
+use tray_icon::{Icon, MouseButton, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayAction {
@@ -44,17 +44,17 @@ fn build_state_icon(rgb: [u8; 3]) -> Icon {
             let dist = (dx * dx + dy * dy).sqrt();
             let idx = (y * size + x) * 4;
             if dist <= 14.5 {
-                let mut pr = 15u8;
-                let mut pg = 23u8;
-                let mut pb = 42u8;
+                let mut pr = 10u8;
+                let mut pg = 15u8;
+                let mut pb = 24u8; // #0A0F18
                 if (11.2..=13.8).contains(&dist) || dist <= 5.2 {
                     pr = rgb[0];
                     pg = rgb[1];
                     pb = rgb[2];
                 } else if (7.4..=9.2).contains(&dist) && dy < 2.0 {
-                    pr = 241;
-                    pg = 245;
-                    pb = 249;
+                    pr = 234;
+                    pg = 240;
+                    pb = 250; // #EAF0FA
                 }
                 let pa = if dist > 13.5 {
                     ((14.5 - dist) * 255.0).clamp(0.0, 255.0) as u8
@@ -141,6 +141,17 @@ impl TrayController {
 
     pub fn poll_actions(&self) -> Vec<TrayAction> {
         let mut actions = Vec::new();
+        while let Ok(ev) = TrayIconEvent::receiver().try_recv() {
+            if matches!(
+                ev,
+                TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                }
+            ) {
+                actions.push(TrayAction::OpenDashboard);
+            }
+        }
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
             if ev.id == self.open_id {
                 actions.push(TrayAction::OpenDashboard);

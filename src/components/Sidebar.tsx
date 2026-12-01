@@ -6,6 +6,7 @@ import {
   Gamepad2,
   Gauge,
   LayoutDashboard,
+  Radar,
   Router,
   Settings,
   Zap,
@@ -28,6 +29,7 @@ interface SidebarProps {
   active: NavTab;
   onSelect: (tab: NavTab) => void;
   snapshot: StarlinkSnapshot;
+  version?: string;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
@@ -42,43 +44,75 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: React.FC<{ className?: strin
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ active, onSelect, snapshot }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ active, onSelect, snapshot, version }) => {
   return (
-    <aside className="flex w-56 shrink-0 flex-col justify-between border-r border-slate-800/80 bg-[#070b14]/80 p-3">
-      <nav className="space-y-1">
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive = active === id;
-          return (
-            <button
-              key={id}
-              onClick={() => onSelect(id)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${
-                isActive
-                  ? 'bg-slate-800/90 text-white shadow-sm ring-1 ring-slate-700/70'
-                  : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
-              }`}
-            >
-              <Icon className={`h-4 w-4 ${isActive ? 'text-sky-400' : 'text-slate-500'}`} />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3 text-xs">
-        <div className="flex items-center justify-between text-slate-400">
-          <span>Dish Uptime</span>
-          <span className="font-mono text-slate-200">{formatUptime(snapshot.uptimeSeconds)}</span>
-        </div>
-        <div className="mt-1.5 flex items-center justify-between text-slate-400">
-          <span>Model</span>
-          <span className="truncate max-w-[125px] text-slate-200" title={formatHardwareName(snapshot.deviceInfo.hardwareVersion)}>
-            {formatHardwareName(snapshot.deviceInfo.hardwareVersion)}
+    <aside className="flex h-full w-56 shrink-0 flex-col justify-between overflow-y-auto border-r border-white/[0.06] bg-[#0A0F18] p-2.5">
+      <div className="space-y-2.5">
+        {/* Unit Badge */}
+        <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#0F1623] px-2.5 py-2">
+          <div className="flex items-center gap-2">
+            <Radar className="h-4 w-4 text-[#8ED5FF]" />
+            <div className="flex flex-col leading-tight">
+              <span className="font-mono text-[11px] font-semibold tracking-wider text-[#EAF0FA]">
+                STARLINK
+              </span>
+              <span className="font-mono text-[9px] tracking-wider text-[#62718C]">
+                TELEMETRY UNIT
+              </span>
+            </div>
+          </div>
+          <span className="rounded bg-[#162033] px-1.5 py-0.5 font-mono text-[10px] text-[#8ED5FF]">
+            v{version || '1.2.0'}
           </span>
         </div>
-        <div className="mt-1.5 flex items-center justify-between text-slate-400">
-          <span>Country</span>
-          <span className="font-mono text-slate-200">{snapshot.deviceInfo.countryCode}</span>
+
+        {/* Navigation Links */}
+        <nav className="space-y-0.5">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const isActive = active === id;
+            return (
+              <button
+                key={id}
+                onClick={() => onSelect(id)}
+                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[12.5px] transition ${
+                  isActive
+                    ? 'border-l-2 border-[#8ED5FF] bg-[#162033] font-semibold text-[#8ED5FF]'
+                    : 'border-l-2 border-transparent text-[#9AA8C0] hover:bg-[#0F1623] hover:text-[#EAF0FA]'
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${isActive ? 'text-[#8ED5FF]' : 'text-[#62718C]'}`} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Bottom Telemetry Unit Card */}
+      <div className="mt-3 shrink-0 rounded-lg border border-white/[0.06] bg-[#0F1623] p-2.5 text-xs">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#62718C]">
+            Dish Uptime
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-[#8ED5FF]">
+            {formatUptime(snapshot.uptimeSeconds)}
+          </span>
+        </div>
+        <div className="mt-1.5 flex items-center justify-between text-[#9AA8C0]">
+          <span
+            className="max-w-[132px] truncate text-[11.5px]"
+            title={formatHardwareName(snapshot.deviceInfo.hardwareVersion)}
+          >
+            {formatHardwareName(snapshot.deviceInfo.hardwareVersion).replace('Starlink ', '')}
+          </span>
+          <span className="flex items-center gap-1.5 font-mono text-[11px] text-[#EAF0FA]">
+            <span>{snapshot.deviceInfo.countryCode || '--'}</span>
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                snapshot.reachable ? 'bg-[#34D399]' : 'bg-[#FB7185]'
+              }`}
+            />
+          </span>
         </div>
       </div>
     </aside>

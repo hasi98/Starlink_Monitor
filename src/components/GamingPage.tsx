@@ -316,100 +316,101 @@ export const GamingPage: React.FC<GamingPageProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white">Gaming & Latency Monitor</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-xl font-semibold tracking-tight text-[#EAF0FA]">Gaming &amp; Latency Monitor</h1>
+          <p className="text-xs text-[#9AA8C0]">
             Jitter, spike tracking, satellite handoff stability, and live game server ping
           </p>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-800 bg-[#0b1120] px-3.5 py-2 text-xs">
-          <Gamepad2 className="h-4 w-4 text-sky-400" />
-          <span className="font-medium text-slate-200">Match Mode (Low Background Poll)</span>
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/[0.06] bg-[#0F1623] px-3.5 py-2 text-xs">
+          <Gamepad2 className="h-4 w-4 text-[#8ED5FF]" />
+          <span className="font-medium text-[#EAF0FA]">Match Mode (Low Background Poll)</span>
           <input
             type="checkbox"
             checked={settings.gamingMode}
             onChange={(e) => void onUpdateSettings({ gamingMode: e.target.checked })}
-            className="h-4 w-4 accent-sky-500"
+            className="h-4 w-4 accent-[#38BDF8]"
           />
         </label>
       </div>
 
       {/* Gaming Grade + Jitter + Spike Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-4">
-          <div className="text-[11px] font-medium text-slate-400">GAMING GRADE</div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="orbital-card p-3.5">
+          <div className="font-mono text-[11px] font-medium text-[#62718C]">GAMING GRADE</div>
           <div className="mt-2">
-            <span className={`inline-block rounded-lg border px-2.5 py-1 text-sm font-bold ${gradeColor}`}>
+            <span className={`inline-block rounded-lg border px-2.5 py-1 font-mono text-sm font-bold ${gradeColor}`}>
               {grade}
             </span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-4">
-          <div className="text-[11px] font-medium text-slate-400">LIVE JITTER</div>
-          <div className="mt-2 text-2xl font-bold text-sky-300">
-            {pingStats.jitter.toFixed(1)} <span className="text-xs font-normal text-slate-400">ms</span>
+        <div className="orbital-card p-3.5">
+          <div className="font-mono text-[11px] font-medium text-[#62718C]">LIVE JITTER</div>
+          <div className="mt-2 font-mono text-2xl font-semibold text-[#8ED5FF]">
+            {pingStats.jitter.toFixed(1)} <span className="text-xs font-normal text-[#62718C]">ms</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-4">
-          <div className="text-[11px] font-medium text-slate-400">P99 / MAX PING</div>
-          <div className="mt-2 text-2xl font-bold text-emerald-300">
-            {Math.round(pingStats.p99)} <span className="text-xs font-normal text-slate-400">/ {Math.round(pingStats.max)} ms</span>
+        <div className="orbital-card p-3.5">
+          <div className="font-mono text-[11px] font-medium text-[#62718C]">P99 / MAX PING</div>
+          <div className="mt-2 font-mono text-2xl font-semibold text-[#4EE6AA]">
+            {Math.round(pingStats.p99)}{' '}
+            <span className="text-xs font-normal text-[#62718C]">/ {Math.round(pingStats.max)} ms</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-4">
-          <div className="text-[11px] font-medium text-slate-400">SPIKES (&gt;100ms)</div>
-          <div className="mt-2 text-2xl font-bold text-amber-300">{pingStats.spikes}</div>
+        <div className="orbital-card p-3.5">
+          <div className="font-mono text-[11px] font-medium text-[#62718C]">SPIKES (&gt;100ms)</div>
+          <div className="mt-2 font-mono text-2xl font-semibold text-[#FBBF24]">{pingStats.spikes}</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-4">
-          <div className="text-[11px] font-medium text-slate-400">PACKET LOSS</div>
-          <div className="mt-2 text-2xl font-bold text-rose-300">
-            {dropPct.toFixed(1)} <span className="text-xs font-normal text-slate-400">%</span>
+        <div className="orbital-card p-3.5">
+          <div className="font-mono text-[11px] font-medium text-[#62718C]">PACKET LOSS</div>
+          <div className="mt-2 font-mono text-2xl font-semibold text-[#FB7185]">
+            {dropPct.toFixed(1)} <span className="text-xs font-normal text-[#62718C]">%</span>
           </div>
         </div>
       </div>
 
       {/* Live Ping Chart + Stability Info */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div className="orbital-card p-4 lg:col-span-8">
           <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Activity className="h-4 w-4 text-emerald-400" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#EAF0FA]">
+              <Activity className="h-4 w-4 text-[#4EE6AA]" />
               <span>Real-Time Ping Stability (ms)</span>
             </div>
-            <span className="text-xs text-slate-400">
-              Min {Math.round(pingStats.min)} • Avg {Math.round(pingStats.avg)} • Max {Math.round(pingStats.max)} ms
+            <span className="font-mono text-[11px] text-[#62718C]">
+              Min {Math.round(pingStats.min)} · Avg {Math.round(pingStats.avg)} · Max {Math.round(pingStats.max)} ms
             </span>
           </div>
-          <LiveChart data={snapshot.history.pingLatencyMs} color="#34d399" unit="ms" label="Ping" height={130} />
+          <LiveChart data={snapshot.history.pingLatencyMs} color="#4EE6AA" unit="ms" label="Ping" height={145} />
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-3 text-xs lg:col-span-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <ShieldCheck className="h-4 w-4 text-sky-400" />
-            <span>Handoff & Drop Risk</span>
+        <div className="orbital-card space-y-2.5 p-4 text-xs lg:col-span-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#EAF0FA]">
+            <ShieldCheck className="h-4 w-4 text-[#8ED5FF]" />
+            <span>Handoff &amp; Drop Risk</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Sky Obstruction</span>
-            <span className="font-mono text-slate-200">{obsPct.toFixed(2)}%</span>
+          <div className="flex justify-between rounded-lg bg-[#162033]/70 px-2.5 py-2">
+            <span className="text-[#9AA8C0]">Sky Obstruction</span>
+            <span className="font-mono text-[#EAF0FA]">{obsPct.toFixed(2)}%</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Recent Outages (15m)</span>
-            <span className="font-mono text-slate-200">{snapshot.history.outages.length}</span>
+          <div className="flex justify-between rounded-lg bg-[#162033]/70 px-2.5 py-2">
+            <span className="text-[#9AA8C0]">Recent Outages (15m)</span>
+            <span className="font-mono text-[#EAF0FA]">{snapshot.history.outages.length}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Satellite Switches</span>
-            <span className="font-mono text-slate-200">
+          <div className="flex justify-between rounded-lg bg-[#162033]/70 px-2.5 py-2">
+            <span className="text-[#9AA8C0]">Satellite Switches</span>
+            <span className="font-mono text-[#EAF0FA]">
               {snapshot.history.outages.filter((o) => o.didSwitch).length}
             </span>
           </div>
-          <p className="pt-1 text-[11px] text-slate-400 leading-relaxed">
+          <p className="pt-1 text-[11px] leading-relaxed text-[#62718C]">
             {obsPct < 0.5
               ? 'Clear sky view—minimal satellite handoff lag expected.'
               : 'Minor obstructions may cause brief rubber-banding during satellite handoffs.'}
@@ -418,18 +419,18 @@ export const GamingPage: React.FC<GamingPageProps> = ({
       </div>
 
       {/* Game Server Regional Ping Tester */}
-      <div className="rounded-2xl border border-slate-800/80 bg-[#0b1120] p-5 space-y-4">
+      <div className="orbital-card space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Game Server Ping Tester</h2>
-            <p className="text-xs text-slate-400">
+            <h2 className="text-sm font-semibold text-[#EAF0FA]">Game Server Ping Tester</h2>
+            <p className="text-xs text-[#9AA8C0]">
               Scan all regions (3-probe avg) or click any region card for a 10-second stability test
             </p>
           </div>
           {!testing ? (
             <button
               onClick={() => void runGamePing()}
-              className="flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+              className="flex items-center gap-2 rounded-lg bg-[#8ED5FF] px-4 py-2 text-xs font-semibold text-[#00354A] transition hover:bg-[#C4E7FF]"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span>Ping {activeGame.name} Regions</span>
@@ -437,7 +438,7 @@ export const GamingPage: React.FC<GamingPageProps> = ({
           ) : (
             <button
               onClick={stopGamePing}
-              className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/25"
+              className="flex items-center gap-2 rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/15 px-4 py-2 text-xs font-semibold text-[#FB7185] transition hover:bg-[#FB7185]/25"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
               <span>Stop</span>
@@ -452,10 +453,10 @@ export const GamingPage: React.FC<GamingPageProps> = ({
               key={g.id}
               disabled={testing}
               onClick={() => setSelectedGameId(g.id)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded-md border px-3 py-1.5 font-mono text-[11px] font-medium transition ${
                 selectedGameId === g.id
-                  ? 'border-sky-500/50 bg-sky-500/20 text-sky-300'
-                  : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200'
+                  ? 'border-[#8ED5FF]/40 bg-[#162033] text-[#8ED5FF]'
+                  : 'border-white/[0.06] bg-[#0A0F18] text-[#9AA8C0] hover:text-[#EAF0FA]'
               }`}
             >
               {g.name}
@@ -464,7 +465,7 @@ export const GamingPage: React.FC<GamingPageProps> = ({
         </div>
 
         {/* Regional Server Results Grid */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {activeGame.servers.map((srv) => {
             const res = pingMap[srv.id];
             const isPinging = activeServerId === srv.id;
@@ -472,36 +473,36 @@ export const GamingPage: React.FC<GamingPageProps> = ({
             const ms = res?.latencyMs;
             const color =
               ms === undefined || ms === null
-                ? 'text-slate-400'
+                ? 'text-[#62718C]'
                 : ms < 65
-                  ? 'text-emerald-300'
+                  ? 'text-[#4EE6AA]'
                   : ms < 120
-                    ? 'text-amber-300'
-                    : 'text-rose-300';
+                    ? 'text-[#FBBF24]'
+                    : 'text-[#FB7185]';
             return (
               <button
                 key={srv.id}
                 disabled={testing}
                 onClick={() => void pingSingleServer10s(srv)}
                 title="Click for 10-second average & jitter test"
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+                className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${
                   isPinging
-                    ? 'border-sky-500/60 bg-sky-500/10'
-                    : 'border-slate-800/70 bg-slate-900/60 hover:border-slate-700'
+                    ? 'border-[#38BDF8]/50 bg-[#162033]'
+                    : 'border-white/[0.06] bg-[#0A0F18] hover:border-white/[0.14] hover:bg-[#162033]/60'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   {isPinging ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#8ED5FF]" />
                   ) : (
-                    <Wifi className="h-3.5 w-3.5 text-slate-500" />
+                    <Wifi className="h-3.5 w-3.5 text-[#62718C]" />
                   )}
-                  <span className="font-medium text-slate-200">{srv.region}</span>
+                  <span className="font-medium text-[#EAF0FA]">{srv.region}</span>
                 </div>
                 {isPinging ? (
-                  <span className="font-mono text-sky-300">{activeProgress ?? 'Pinging...'}</span>
+                  <span className="font-mono text-[#8ED5FF]">{activeProgress ?? 'Pinging...'}</span>
                 ) : isQueued ? (
-                  <span className="font-mono text-slate-500">Queued</span>
+                  <span className="font-mono text-[#62718C]">Queued</span>
                 ) : (
                   <span className={`font-mono font-semibold ${color}`}>
                     {res ? (res.ok && ms !== null ? `${Math.round(ms)} ms` : 'Timeout') : '-- ms'}
@@ -513,43 +514,43 @@ export const GamingPage: React.FC<GamingPageProps> = ({
         </div>
 
         {deepResult && (
-          <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs">
+          <div className="rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-4 py-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-sky-300">
+              <span className="font-semibold text-[#8ED5FF]">
                 10s Stability Test — {deepResult.region}
               </span>
-              <div className="flex flex-wrap gap-4 font-mono text-slate-200">
-                <span>Avg: <strong className="text-emerald-300">{deepResult.avgMs.toFixed(1)} ms</strong></span>
+              <div className="flex flex-wrap gap-4 font-mono text-[#EAF0FA]">
+                <span>Avg: <strong className="text-[#4EE6AA]">{deepResult.avgMs.toFixed(1)} ms</strong></span>
                 <span>Min: {deepResult.minMs.toFixed(1)} ms</span>
                 <span>Max: {deepResult.maxMs.toFixed(1)} ms</span>
-                <span>Jitter: <strong className="text-sky-300">{deepResult.jitterMs.toFixed(1)} ms</strong></span>
-                <span>Loss: <strong className={deepResult.lossPct > 0 ? 'text-rose-300' : 'text-emerald-300'}>{deepResult.lossPct.toFixed(0)}%</strong></span>
+                <span>Jitter: <strong className="text-[#8ED5FF]">{deepResult.jitterMs.toFixed(1)} ms</strong></span>
+                <span>Loss: <strong className={deepResult.lossPct > 0 ? 'text-[#FB7185]' : 'text-[#4EE6AA]'}>{deepResult.lossPct.toFixed(0)}%</strong></span>
               </div>
             </div>
           </div>
         )}
 
         {/* Custom Server Ping */}
-        <div className="border-t border-slate-800/80 pt-4">
-          <div className="mb-2 text-xs font-medium text-slate-300">Custom Game Server / IP</div>
+        <div className="border-t border-white/[0.06] pt-3.5">
+          <div className="mb-2 text-xs font-medium text-[#9AA8C0]">Custom Game Server / IP</div>
           <div className="flex flex-wrap gap-2">
             <input
               type="text"
               value={customHost}
               onChange={(e) => setCustomHost(e.target.value)}
               placeholder="Host or IP (e.g. play.example.com)"
-              className="flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-sky-500"
+              className="orbital-input min-w-[200px] flex-1 px-3 py-2 text-xs"
             />
             <input
               type="number"
               value={customPort}
               onChange={(e) => setCustomPort(e.target.value)}
               placeholder="Port"
-              className="w-24 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-sky-500"
+              className="orbital-input w-24 px-3 py-2 text-xs"
             />
             <button
               onClick={() => void runCustomPing()}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+              className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#162033] px-4 py-2 text-xs font-semibold text-[#EAF0FA] transition hover:border-white/[0.16]"
             >
               <Plus className="h-3.5 w-3.5" /> Ping Server
             </button>
@@ -559,10 +560,10 @@ export const GamingPage: React.FC<GamingPageProps> = ({
               {customResults.map((c, i) => (
                 <span
                   key={i}
-                  className="rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1 font-mono text-xs text-slate-200"
+                  className="rounded-md border border-white/[0.06] bg-[#0A0F18] px-2.5 py-1 font-mono text-xs text-[#EAF0FA]"
                 >
                   {c.label}:{' '}
-                  <span className={c.ok ? 'text-emerald-300' : 'text-rose-300'}>
+                  <span className={c.ok ? 'text-[#4EE6AA]' : 'text-[#FB7185]'}>
                     {c.ok && c.latencyMs !== null ? `${Math.round(c.latencyMs)} ms` : 'Timeout'}
                   </span>
                 </span>
