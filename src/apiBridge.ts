@@ -98,6 +98,7 @@ if (!window.starlinkAPI && window.ipc) {
     getDeviceConfigs: () => invoke<DeviceConfigsResponse>('getDeviceConfigs'),
     getSatellites: () => invoke<SatelliteOrbitItem[]>('getSatellites'),
     getLocationApprox: () => invoke<ApproxLocation>('getLocationApprox'),
+    getSpeedTestHistory: () => invoke<SpeedTestResult[]>('getSpeedTestHistory'),
   };
 
   window.starlinkAPI = api;

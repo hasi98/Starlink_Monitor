@@ -20,6 +20,7 @@ export interface DishAlert {
 export interface OutageEvent {
   cause: string;
   startTimestampNs: number;
+  startTimeMs?: number;
   durationNs: number;
   didSwitch: boolean;
 }
@@ -317,4 +318,5 @@ export interface StarlinkAPI {
   getDeviceConfigs?: () => Promise<DeviceConfigsResponse>;
   getSatellites?: () => Promise<SatelliteOrbitItem[]>;
   getLocationApprox?: () => Promise<ApproxLocation>;
+  getSpeedTestHistory?: () => Promise<SpeedTestResult[]>;
 }

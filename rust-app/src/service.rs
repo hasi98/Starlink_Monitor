@@ -108,6 +108,7 @@ pub fn spawn_telemetry_service(
                                             .filter_map(|v| match v {
                                                 Value::Message(m) => Some(OutageEvent {
                                                     cause: str_field(m, "cause"),
+                                                    start_timestamp_ns: i64_field(m, "start_timestamp_ns"),
                                                     duration_ns: i64_field(m, "duration_ns")
                                                         .max(0)
                                                         as u64,
@@ -370,7 +371,7 @@ pub fn spawn_telemetry_service(
             );
             if snap.reachable {
                 usage.record(dt_s, snap.downlink_bps, snap.uplink_bps, snap.power_watts);
-                if tick % 15 == 0 {
+                if tick % 5 == 0 {
                     usage.save();
                 }
             }

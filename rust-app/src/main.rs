@@ -44,6 +44,34 @@ struct IpcMessage {
     args: serde_json::Value,
 }
 
+fn speedtest_history_path() -> std::path::PathBuf {
+    let base = dirs::config_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
+    base.join("StarlinkMonitorRust").join("speedtests.json")
+}
+
+fn load_speedtest_history() -> Vec<serde_json::Value> {
+    std::fs::read_to_string(speedtest_history_path())
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<serde_json::Value>>(&s).ok())
+        .unwrap_or_default()
+}
+
+fn append_speedtest_history(entry: &serde_json::Value) {
+    let mut items = load_speedtest_history();
+    items.insert(0, entry.clone());
+    items.truncate(50);
+    let p = speedtest_history_path();
+    if let Some(parent) = p.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(json) = serde_json::to_string_pretty(&items) {
+        let tmp = p.with_extension("json.tmp");
+        if std::fs::write(&tmp, json).is_ok() {
+            let _ = std::fs::rename(&tmp, &p);
+        }
+    }
+}
+
 fn mime_for(path: &str) -> &'static str {
     if path.ends_with(".html") {
         "text/html; charset=utf-8"
@@ -728,6 +756,7 @@ fn main() -> wry::Result<()> {
                                                 "uploadMbps": p.upload_mbps.unwrap_or(0.0),
                                                 "mode": if is_demo { "demo" } else { "live" },
                                             });
+                                            append_speedtest_history(&res);
                                             format!(
                                                 "window.__wryResolve && window.__wryResolve({id}, true, {res});"
                                             )
@@ -739,6 +768,9 @@ fn main() -> wry::Result<()> {
                                     }
                                 }
                             });
+                        }
+                        "getSpeedTestHistory" => {
+                            reply(true, serde_json::Value::Array(load_speedtest_history()));
                         }
                         "cancelSpeedTest" => {
                             speedtest.cancel();

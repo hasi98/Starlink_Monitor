@@ -106,6 +106,7 @@ pub struct DishAlert {
 #[derive(Debug, Clone)]
 pub struct OutageEvent {
     pub cause: String,
+    pub start_timestamp_ns: i64,
     pub duration_ns: u64,
     pub did_switch: bool,
 }
@@ -397,7 +398,10 @@ impl UsageTracker {
             let _ = fs::create_dir_all(parent);
         }
         if let Ok(json) = serde_json::to_string_pretty(&self.data) {
-            let _ = fs::write(p, json);
+            let tmp = p.with_extension("json.tmp");
+            if fs::write(&tmp, json).is_ok() {
+                let _ = fs::rename(&tmp, &p);
+            }
         }
     }
 
@@ -656,12 +660,25 @@ impl StarlinkSnapshot {
                 "pingLatencyMs": self.history.ping_latency_ms,
                 "pingDropRate": self.history.ping_drop_rate,
                 "powerWatts": self.history.power_watts,
-                "outages": self.history.outages.iter().map(|o| serde_json::json!({
-                    "cause": o.cause,
-                    "startTimestampNs": 0,
-                    "durationNs": o.duration_ns,
-                    "didSwitch": o.did_switch,
-                })).collect::<Vec<_>>(),
+                "outages": self.history.outages.iter().map(|o| {
+                    // Starlink outages use GPS epoch nanoseconds (1980-01-06, ~18s ahead of UTC).
+                    let unix_ns = if o.start_timestamp_ns > 0 {
+                        if o.start_timestamp_ns < 1_650_000_000_000_000_000 {
+                            o.start_timestamp_ns + (315_964_800 - 18) * 1_000_000_000
+                        } else {
+                            o.start_timestamp_ns
+                        }
+                    } else {
+                        0
+                    };
+                    serde_json::json!({
+                        "cause": o.cause,
+                        "startTimestampNs": unix_ns,
+                        "startTimeMs": unix_ns / 1_000_000,
+                        "durationNs": o.duration_ns,
+                        "didSwitch": o.did_switch,
+                    })
+                }).collect::<Vec<_>>(),
             },
             "obstructionMap": self.obstruction_map.as_ref().map(|m| serde_json::json!({
                 "numRows": m.num_rows,

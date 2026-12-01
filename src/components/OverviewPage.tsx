@@ -217,6 +217,11 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ snapshot, onNavigate
                   <span className="text-xs text-slate-400">
                     {o.didSwitch ? 'Switched satellite' : 'Brief interruption'}
                   </span>
+                  {o.startTimeMs && o.startTimeMs > 0 ? (
+                    <span className="font-mono text-xs text-slate-500">
+                      {new Date(o.startTimeMs).toLocaleTimeString()}
+                    </span>
+                  ) : null}
                 </div>
                 <span className="font-mono text-xs text-slate-300">{formatDurationNs(o.durationNs)}</span>
               </div>

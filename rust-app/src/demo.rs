@@ -185,11 +185,21 @@ impl DemoProvider {
                 outages: vec![
                     OutageEvent {
                         cause: "NO_SATS".to_string(),
+                        start_timestamp_ns: (std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_nanos() as i64)
+                            .unwrap_or(0))
+                            - 180_000_000_000,
                         duration_ns: 2_100_000_000,
                         did_switch: true,
                     },
                     OutageEvent {
                         cause: "OBSTRUCTED".to_string(),
+                        start_timestamp_ns: (std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_nanos() as i64)
+                            .unwrap_or(0))
+                            - 620_000_000_000,
                         duration_ns: 850_000_000,
                         did_switch: false,
                     },

@@ -100,9 +100,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
               <button
                 onClick={async () => {
                   const rows = [
-                    'Cause,Duration_ms,Satellite_Switch',
+                    'Time,Cause,Duration_ms,Satellite_Switch',
                     ...snapshot.history.outages.map(
-                      (o) => `${formatOutageCause(o.cause)},${Math.round(o.durationNs / 1_000_000)},${o.didSwitch}`
+                      (o) =>
+                        `${o.startTimeMs && o.startTimeMs > 0 ? new Date(o.startTimeMs).toISOString() : ''},${formatOutageCause(o.cause)},${Math.round(o.durationNs / 1_000_000)},${o.didSwitch}`
                     ),
                   ].join('\n');
                   const res = await window.starlinkAPI.exportCsv!(`starlink-outages-${Date.now()}.csv`, rows);
@@ -122,6 +123,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
+                  <th className="pb-2 font-medium">Time</th>
                   <th className="pb-2 font-medium">Cause</th>
                   <th className="pb-2 font-medium">Duration</th>
                   <th className="pb-2 font-medium">Satellite Switch</th>
@@ -130,6 +132,9 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = ({ snapshot }) => {
               <tbody className="divide-y divide-slate-800/60">
                 {snapshot.history.outages.map((o, idx) => (
                   <tr key={idx} className="text-slate-300">
+                    <td className="py-2.5 font-mono text-slate-400">
+                      {o.startTimeMs && o.startTimeMs > 0 ? new Date(o.startTimeMs).toLocaleTimeString() : '--'}
+                    </td>
                     <td className="py-2.5 font-medium text-slate-100">{formatOutageCause(o.cause)}</td>
                     <td className="py-2.5 font-mono">{formatDurationNs(o.durationNs)}</td>
                     <td className="py-2.5">{o.didSwitch ? 'Yes' : 'No'}</td>

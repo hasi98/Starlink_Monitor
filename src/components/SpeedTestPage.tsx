@@ -145,6 +145,16 @@ export const SpeedTestPage: React.FC = () => {
       setProgress(p);
       if (p.error) setErrorMsg(p.error);
     });
+    if (window.starlinkAPI.getSpeedTestHistory) {
+      window.starlinkAPI
+        .getSpeedTestHistory()
+        .then((disk) => {
+          if (disk && disk.length > 0) {
+            setHistory(disk);
+          }
+        })
+        .catch(() => {});
+    }
     return unsub;
   }, []);
 
