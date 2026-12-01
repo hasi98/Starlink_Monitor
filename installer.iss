@@ -1,5 +1,5 @@
 #define MyAppName "Starlink Monitor"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppPublisher "Hasith"
 #define MyAppURL "https://github.com/hasi98/Starlink_Monitor"
 #define MyAppExeName "starlink-monitor.exe"
